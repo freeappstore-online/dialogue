@@ -79,6 +79,8 @@ export function ChatView({ chatId }: { chatId: string }) {
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const [editing, setEditing] = useState<{ id: string; draft: string } | null>(null);
   const [deleted, setDeleted] = useState<{ message: Message; index: number } | null>(null);
+  // A saved chat that was still loading: whoever spoke last, the other side speaks next.
+  useEffect(() => { if (stored) setAs(last?.from === 'you' ? 'them' : 'you'); }, [!!stored]);
   const input = useRef<HTMLTextAreaElement>(null);
   const seen = useRef<string | undefined>(undefined);
   /** Their answer to a Help phrase, on its way. Anything you do next cancels it. */

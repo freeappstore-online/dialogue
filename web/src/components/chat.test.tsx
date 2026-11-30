@@ -337,3 +337,12 @@ it('deleting a whole chat asks first', async () => {
   await click([...document.querySelectorAll('[role="dialog"] button')].find(b => b.textContent === 'Keep it')!);
   expect(bubbles()).toHaveLength(1);
 });
+
+it('a saved chat that finishes loading after the screen opens sends as the other side of its last message', async () => {
+  const chat: Chat = { id: 'c2', created: 1, updated: 1, messages: [{ id: 'm1', from: 'you', at: 1, text: '你好' }] };
+  function Late() { const { save } = useChats(); useEffect(() => { setTimeout(() => save(chat), 20); }, []); return <ChatView chatId="c2" />; }
+  await render(<Late />);
+  await wait(50);
+  expect(bubbles()).toEqual(['you:你好']);
+  expect(host.querySelector('.as-btn')?.textContent).toBe('Them');
+});

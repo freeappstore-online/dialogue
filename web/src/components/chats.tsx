@@ -19,6 +19,8 @@ export function ChatsProvider({ children }: { children: ReactNode }) {
   const [chats, setChats] = useState<Chat[]>([]);
   const [status, setStatus] = useState<Status>('loading');
   const store = useRef<LocalStore | null>(null);
+  /** Chats saved before the store opened, written once it does. */
+  const early = useRef(new Map<string, Chat>());
 
   useEffect(() => {
     let live = true;
@@ -26,6 +28,8 @@ export function ChatsProvider({ children }: { children: ReactNode }) {
       if (!live) return;
       if (!opened.ok) { setStatus('unsaved'); return; }
       store.current = opened.value;
+      for (const c of early.current.values()) void putRecord(opened.value, c.id, c, isChat).then(r => { if (!r.ok) setStatus('unsaved'); });
+      early.current.clear();
       const all = (await opened.value.database.getAll('records').catch(() => [])) as unknown[];
       if (!live) return;
       // Chats started before loading finished are kept alongside the stored ones.
@@ -37,10 +41,11 @@ export function ChatsProvider({ children }: { children: ReactNode }) {
 
   const save = useCallback((chat: Chat) => {
     setChats(all => [chat, ...all.filter(c => c.id !== chat.id)]);
-    if (!store.current) return;
+    if (!store.current) { early.current.set(chat.id, chat); return; }
     void putRecord(store.current, chat.id, chat, isChat).then(r => { if (!r.ok) setStatus('unsaved'); });
   }, []);
   const remove = useCallback((id: string) => {
+    early.current.delete(id);
     setChats(all => all.filter(c => c.id !== id));
     if (store.current) void deleteRecord(store.current, id).then(r => { if (!r.ok) setStatus('unsaved'); });
   }, []);
