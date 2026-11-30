@@ -288,3 +288,52 @@ it('a message can move to the other side', async () => {
   expect(bubbles()).toEqual(['them:请问您想点什么？', 'them:你好！']);
   expect(host.querySelectorAll('.bubble-row')[1].querySelector('.bubble-speaker')).toBeNull(); // same speaker continues
 });
+
+// #17
+it('their answer to a Help phrase shows them typing, and what you send next replaces it', async () => {
+  await open('restaurant-ordering');
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }); // the reply delay, independent of machine speed
+  try {
+    await click(button(/^Help$/));
+    await click(button('Could you say it a different way?'));
+    expect(host.querySelector('.typing')).not.toBeNull();
+    await type('等一下');
+    expect(host.querySelector('.typing')).toBeNull();
+    await act(async () => { await vi.advanceTimersByTimeAsync(800); });
+    expect(bubbles().at(-1)).toBe('them:等一下'); // the cancelled answer never lands after it
+    expect(zhText(host.querySelector('.thread'))).not.toContain('您决定好要吃什么了吗？');
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('a message’s options close on Escape or a tap elsewhere', async () => {
+  await open('restaurant-ordering');
+  await menu(0);
+  expect(host.querySelector('.msg-menu')).not.toBeNull();
+  await act(async () => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); });
+  expect(host.querySelector('.msg-menu')).toBeNull();
+  await menu(0);
+  await act(async () => { host.querySelector('.thread')!.dispatchEvent(new Event('pointerdown', { bubbles: true })); });
+  expect(host.querySelector('.msg-menu')).toBeNull();
+});
+
+it('in a chat without a topic, your message can be made theirs; undo puts the speaker back', async () => {
+  await render(<ChatView chatId="blank" />);
+  await type('你好');
+  expect(host.querySelector('.as-btn')?.textContent).toBe('Them');
+  await menu(0);
+  expect(button('Make it theirs')).toBeTruthy();
+  await click(host.querySelector('[aria-label="Chat menu"]')!);
+  await click(button('Undo last message'));
+  expect(host.querySelector('.as-btn')?.textContent).toBe('Me');
+});
+
+it('deleting a whole chat asks first', async () => {
+  await open('restaurant-ordering');
+  await click(host.querySelector('[aria-label="Chat menu"]')!);
+  await click(button('Delete this chat'));
+  expect(document.querySelector('[role="dialog"]')?.textContent).toContain('can’t be undone');
+  await click([...document.querySelectorAll('[role="dialog"] button')].find(b => b.textContent === 'Keep it')!);
+  expect(bubbles()).toHaveLength(1);
+});

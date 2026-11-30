@@ -72,7 +72,7 @@ export function ChatView({ chatId }: { chatId: string }) {
   const [draft, setDraft] = useState('');
   const [as, setAs] = useState<Speaker>(last?.from === 'you' ? 'them' : 'you');
   const [panel, setPanel] = useState<'suggest' | 'help' | 'hidden'>('suggest');
-  const [sheet, setSheet] = useState<'menu' | 'topic' | null>(null);
+  const [sheet, setSheet] = useState<'menu' | 'topic' | 'delete' | null>(null);
   const [note, setNote] = useState('');
   const [revealed, setRevealed] = useState<Set<string>>(new Set());
   const [typing, setTyping] = useState(false);
@@ -81,6 +81,15 @@ export function ChatView({ chatId }: { chatId: string }) {
   const [deleted, setDeleted] = useState<{ message: Message; index: number } | null>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const seen = useRef<string | undefined>(undefined);
+  /** Their answer to a Help phrase, on its way. Anything you do next cancels it. */
+  const pending = useRef<number | undefined>(undefined);
+  const cancelPending = () => {
+    if (pending.current === undefined) return;
+    window.clearTimeout(pending.current);
+    pending.current = undefined;
+    setTyping(false);
+  };
+  useEffect(() => () => window.clearTimeout(pending.current), []);
 
   const post = (msgs: Message[]) => {
     const now = latest.current;
@@ -95,19 +104,22 @@ export function ChatView({ chatId }: { chatId: string }) {
   const send = () => {
     const text = draft.trim();
     if (!text) return;
+    cancelPending();
     post([typed(text, as, sugg, as === 'them' ? partner : undefined)]);
     setDraft('');
     input.current?.focus();
   };
-  const choose = (s: Suggestion) => { stopAudio(); post([fromSuggestion(s)]); setPanel('suggest'); input.current?.focus({ preventScroll: true }); };
-  const startTopic = (s: Scenario) => { setSheet(null); post(scripted(s)); };
+  const choose = (s: Suggestion) => { cancelPending(); stopAudio(); post([fromSuggestion(s)]); setPanel('suggest'); input.current?.focus({ preventScroll: true }); };
+  const startTopic = (s: Scenario) => { cancelPending(); setSheet(null); post(scripted(s)); };
   /** Replace the message list (undo, edit, delete): nothing auto-replies to or replays the result. */
   const rewrite = (messages: Message[]) => {
     stopAudio();
+    cancelPending();
     const updated = { ...latest.current, updated: Date.now(), messages };
     latest.current = updated;
     save(updated);
     seen.current = messages[messages.length - 1]?.id;
+    setAs(messages[messages.length - 1]?.from === 'you' ? 'them' : 'you');
   };
   const undo = () => { rewrite(latest.current.messages.slice(0, -1)); setSheet(null); };
   const removeMessage = (m: Message) => {
@@ -153,7 +165,7 @@ export function ChatView({ chatId }: { chatId: string }) {
         <button type="button" className="icon-btn small msg-more" aria-expanded={open} aria-label="Message options" title="Message options" onClick={() => setMenuFor(open ? null : m.id)}><Icon name="more" /></button>
         {open && <span className="msg-menu" role="group" aria-label="Message options">
           <button type="button" className="text-btn" onClick={() => { setMenuFor(null); setEditing({ id: m.id, draft: messageText(m) }); }}>Edit</button>
-          <button type="button" className="text-btn" onClick={() => { rewrite(switchSide(latest.current.messages, m.id, partner)); setMenuFor(null); }}>{m.from === 'you' ? `Make it ${partner}’s` : 'Make it mine'}</button>
+          <button type="button" className="text-btn" onClick={() => { rewrite(switchSide(latest.current.messages, m.id, partner)); setMenuFor(null); }}>{m.from === 'you' ? (partner === 'Them' ? 'Make it theirs' : `Make it ${partner}’s`) : 'Make it mine'}</button>
           <button type="button" className="text-btn danger" onClick={() => removeMessage(m)}>Delete</button>
         </span>}
       </>,
@@ -162,6 +174,7 @@ export function ChatView({ chatId }: { chatId: string }) {
 
   const askRepair = (r: Repair) => {
     const node = pos && pos.awaiting === 'you' ? pos.scenario.nodes[pos.nodeId] : null;
+    cancelPending();
     const mine: Message = { id: newId(), from: 'you', at: Date.now(), line: { zh: r.zh, pinyin: r.pinyin, en: r.en } };
     setPanel('suggest');
     if (!node || !pos) { post([mine]); return; }
@@ -181,7 +194,10 @@ export function ChatView({ chatId }: { chatId: string }) {
     if (outcome.fallback) setNote(outcome.fallback);
     if (!theirs.length) return;
     const rate = outcome.rate !== undefined;
-    window.setTimeout(() => {
+    setTyping(true);
+    pending.current = window.setTimeout(() => {
+      pending.current = undefined;
+      setTyping(false);
       post(theirs);
       seen.current = theirs[theirs.length - 1].id;
       if (!autoplay) return;
@@ -213,6 +229,16 @@ export function ChatView({ chatId }: { chatId: string }) {
   }, [last?.id]);
 
   useEffect(() => () => stopAudio(), []);
+  // An open message menu closes on Escape or a tap anywhere outside it.
+  useEffect(() => {
+    if (!menuFor) return;
+    const close = (e: Event) => {
+      if (e.type === 'keydown' ? (e as globalThis.KeyboardEvent).key === 'Escape' : !(e.target as Element).closest?.('.msg-menu, .msg-more')) setMenuFor(null);
+    };
+    document.addEventListener('keydown', close);
+    document.addEventListener('pointerdown', close);
+    return () => { document.removeEventListener('keydown', close); document.removeEventListener('pointerdown', close); };
+  }, [menuFor]);
   useEffect(() => pwa.addBusyGuard(() => draft.trim() !== ''), [draft]);
 
   // Keep the newest message in view.
@@ -301,11 +327,19 @@ export function ChatView({ chatId }: { chatId: string }) {
         {topic && <a className="list-row" href={href.script(topic.id, chatId)}><span className="list-main"><strong>Full script</strong><span>Every line of {topic.title} and where each reply leads</span></span><Icon name="script" /></a>}
         <button type="button" className="list-row" onClick={() => setSheet('topic')}><span className="list-main"><strong>Start a topic</strong><span>Bring in a conversation’s opening line and suggestions</span></span><Icon name="chevron" /></button>
         {chat.messages.length > 0 && <button type="button" className="list-row" onClick={undo}><span className="list-main"><strong>Undo last message</strong></span><Icon name="back" /></button>}
-        {stored && <button type="button" className="list-row danger" onClick={() => { stopAudio(); remove(chatId); navigate(href.chats, true); }}><span className="list-main"><strong>Delete this chat</strong></span><Icon name="trash" /></button>}
+        {stored && <button type="button" className="list-row danger" onClick={() => setSheet('delete')}><span className="list-main"><strong>Delete this chat</strong></span><Icon name="trash" /></button>}
       </div>
       <h3 className="section-label sheet-section">Display</h3>
       <DisplaySettings />
       <p className="hint-text">{AUDIO_NOTE}</p>
+    </Sheet>
+
+    <Sheet open={sheet === 'delete'} onClose={() => setSheet(null)} title="Delete this chat?">
+      <p>“{title}” and all its {chat.messages.length} messages will be removed from this device. This can’t be undone.</p>
+      <div className="sheet-actions">
+        <button type="button" className="btn" onClick={() => setSheet(null)}>Keep it</button>
+        <button type="button" className="btn danger" onClick={() => { stopAudio(); remove(chatId); navigate(href.chats, true); }}>Delete</button>
+      </div>
     </Sheet>
 
     <Sheet open={sheet === 'topic'} onClose={() => setSheet(null)} title="Start a topic">

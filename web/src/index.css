@@ -331,6 +331,7 @@ img, video, canvas { max-width: 100%; }
 .chat-top { display:flex; align-items:baseline; gap:.5rem; } .chat-top strong { flex:1; min-width:0; color:var(--ink); } .chat-top time { flex-shrink:0; font-size:.75rem; color:var(--muted); }
 .chat-preview { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; overflow-wrap:normal; }
 .list-row.danger, .text-btn.danger { color:var(--danger); }
+.btn.danger { background:var(--danger); border-color:var(--danger); color:var(--paper); }
 .msg-more { margin-left:auto; color:var(--muted) !important; }
 .msg-menu { display:flex; flex-wrap:wrap; gap:.15rem; width:100%; justify-content:flex-end; font-size:.85rem; }
 .bubble-actions { flex-wrap:wrap; }
