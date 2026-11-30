@@ -6,6 +6,7 @@ import { scenarioById } from '../dialogue/catalog';
 import { scripted, type Chat } from '../dialogue/chat';
 import { ChatsProvider, useChats } from './chats';
 import { ChatView } from './ChatView';
+import { HEADER_SLOT } from './common';
 import { DisplayProvider } from './prefs';
 import { Finder } from './Finder';
 import { Chats } from './Home';
@@ -29,7 +30,8 @@ function Seed({ chat, children }: { chat: Chat; children: ReactNode }) {
   useEffect(() => { save(chat); }, []);
   return chats.some(c => c.id === chat.id) ? children : null;
 }
-const wrap = (el: ReactNode) => <DisplayProvider><ChatsProvider>{el}</ChatsProvider></DisplayProvider>;
+// The Shell's top bar holds the slot screens put their buttons in.
+const wrap = (el: ReactNode) => <DisplayProvider><ChatsProvider><div id={HEADER_SLOT} />{el}</ChatsProvider></DisplayProvider>;
 const render = async (el: ReactNode) => { await act(async () => root.render(wrap(el))); };
 /** A chat started with a scenario (optionally already along a path), as the Practice tiles do. */
 const open = async (scenarioId: string, path: string[] = [], at = 0) => {

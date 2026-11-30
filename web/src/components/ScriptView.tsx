@@ -1,8 +1,7 @@
-import { StatusBar } from '@freeappstore/sdk/ui';
 import { categoryOf } from '../dialogue/catalog';
 import { pathTo, type Scenario } from '../dialogue/model';
 import { href } from '../route';
-import { LineBlock, SettingsButton, TopBar } from './common';
+import { Icon, LineBlock } from './common';
 
 /** Nodes in breadth-first order from the start, so the script reads top to bottom. */
 export function scriptOrder(s: Scenario): string[] {
@@ -21,8 +20,12 @@ export function ScriptView({ scenario, chatId }: { scenario: Scenario; chatId?: 
   const order = scriptOrder(scenario);
   const num = Object.fromEntries(order.map((id, i) => [id, i + 1]));
   return <div className="app">
-    <TopBar back={chatId ? href.chat(chatId) : href.practice} backLabel={chatId ? 'Back to the chat' : 'Back to Practice'} title="Full script" subtitle={`${scenario.icon} ${scenario.title} · ${categoryOf(scenario).title}`} action={<SettingsButton />} />
     <div className="app-body">
+      <a className="context-chip" href={chatId ? href.chat(chatId) : href.practice}><Icon name="back" /> {chatId ? 'Back to the chat' : 'Back to Practice'}</a>
+      <header className="screen-head">
+        <h1 tabIndex={-1} data-fas-page-heading="">Full script</h1>
+        <p>{scenario.icon} {scenario.title} · {categoryOf(scenario).title}</p>
+      </header>
       <ol className="script">{order.map(id => {
         const n = scenario.nodes[id];
         return <li key={id} id={`node-${id}`} tabIndex={-1} className="script-node">
@@ -36,6 +39,5 @@ export function ScriptView({ scenario, chatId }: { scenario: Scenario; chatId?: 
         </li>;
       })}</ol>
     </div>
-    <div className="dock"><StatusBar /></div>
   </div>;
 }

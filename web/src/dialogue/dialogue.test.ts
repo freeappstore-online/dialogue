@@ -61,6 +61,7 @@ describe('scenario catalog', () => {
     expect(parseRoute(href.play('restaurant-ordering', ['recommend', 'spicy']))).toEqual({ view: 'start', scenarioId: 'restaurant-ordering', path: ['recommend', 'spicy'] });
     expect(parseRoute('#/play/restaurant-ordering/recommend/bogus/x')).toMatchObject({ path: ['recommend'] });
     expect(parseRoute('#/play/nope')).toEqual({ view: 'chats' });
+    expect(parseRoute(href.settings)).toEqual({ view: 'settings' });
     expect(parseRoute('#access_token=abc')).toEqual({ view: 'chats' });
     expect(parseRoute(href.chat('abc123'))).toEqual({ view: 'chat', chatId: 'abc123' });
     expect(parseRoute('#/chat/../x')).toEqual({ view: 'chats' });

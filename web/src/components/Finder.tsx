@@ -5,7 +5,7 @@ import { position } from '../dialogue/chat';
 import { pathTo } from '../dialogue/model';
 import { useChats } from './chats';
 import { href } from '../route';
-import { Icon, LineBlock, ListenButton, PlayButton, SettingsButton, Sheet, TabBar } from './common';
+import { Icon, LineBlock, ListenButton, PlayButton, Sheet } from './common';
 import { useDisplay, Zh } from './prefs';
 
 function EntryRow({ entry, label, onOpen }: { entry: Entry; label?: string; onOpen: (e: Entry) => void }) {
@@ -39,7 +39,7 @@ export function Finder({ chatId }: { chatId?: string }) {
   return <div className="app">
     <div className="app-body">
       <header className="screen-head">
-        <div className="screen-title"><h1 tabIndex={-1} data-fas-page-heading="">Phrases</h1><SettingsButton /></div>
+        <h1 tabIndex={-1} data-fas-page-heading="">Phrases</h1>
         <p>Find what someone said and see replies you can use</p>
       </header>
       {chat && <a className="context-chip" href={href.chat(chat.id)}><Icon name="back" /> Back to the chat{scenario ? ` · ${scenario.icon} ${scenario.title}` : ''}</a>}
@@ -79,7 +79,6 @@ export function Finder({ chatId }: { chatId?: string }) {
         </section>
       </>}
     </div>
-    <TabBar active="find" />
 
     <Sheet open={!!open} onClose={() => setOpen(null)} title={open?.source ? open.source.title : 'Common phrase'}>
       {open && <>

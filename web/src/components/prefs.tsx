@@ -60,14 +60,23 @@ export function useSpeak() {
 }
 
 /** Mandarin text with pinyin above each character (ruby), below, or hidden — per the preferences. */
+/** Each character with the punctuation that follows it, so a line never starts with a punctuation mark. */
+function groups<T extends { rt?: string }>(items: T[]): T[][] {
+  const out: T[][] = [];
+  for (const r of items) if (r.rt === undefined && out.length) out[out.length - 1].push(r); else out.push([r]);
+  return out;
+}
+
 export function Zh({ line, className = '' }: { line: Line; className?: string }) {
   const [{ pinyin }] = useDisplay();
   const ruby = pinyin === 'above' ? alignPinyin(line.zh, line.pinyin) : null;
   return <>
     {pinyin === 'above' && !ruby && <span className="pinyin-line">{line.pinyin}</span>}
     <span className={`zh ${className}`} lang="zh-CN">
-      {/* Punctuation gets an empty pinyin slot so it sits on the characters' line. */}
-      {ruby ? ruby.map((r, i) => (r.rt === undefined ? <ruby key={i} className="punct">{r.text}<rt aria-hidden="true">{'\u00a0'}</rt></ruby> : <ruby key={i}>{r.text}<rt>{r.rt}</rt></ruby>)) : line.zh}
+      {/* Punctuation gets an empty pinyin slot so it sits on the characters' line, and stays with the character before it. */}
+      {ruby ? groups(ruby).map((g, i) => <span key={i} className="zh-glyphs">{g.map((r, j) => (r.rt === undefined
+        ? <ruby key={j} className="punct">{r.text}<rt aria-hidden="true">{'\u00a0'}</rt></ruby>
+        : <ruby key={j}>{r.text}<rt>{r.rt}</rt></ruby>))}</span>) : line.zh}
     </span>
     {pinyin === 'below' && <span className="pinyin-line">{line.pinyin}</span>}
   </>;

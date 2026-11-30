@@ -11,7 +11,8 @@ export type Route =
   /** Starts a new chat with a scenario, already at the node the path leads to. */
   | { view: 'start'; scenarioId: string; path: string[] }
   | { view: 'script'; scenarioId: string; chatId?: string }
-  | { view: 'find'; chatId?: string };
+  | { view: 'find'; chatId?: string }
+  | { view: 'settings' };
 
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
 
@@ -22,13 +23,14 @@ export function parseRoute(hash: string): Route {
   if (view === 'chat' && a && ID.test(a)) return { view, chatId: a };
   if (view === 'script' && scenario) return { view, scenarioId: scenario.id, ...(rest[0] && ID.test(rest[0]) ? { chatId: rest[0] } : {}) };
   if (view === 'find') return a && ID.test(a) ? { view, chatId: a } : { view };
-  if (view === 'practice') return { view };
+  if (view === 'practice' || view === 'settings') return { view };
   return { view: 'chats' };
 }
 
 export const href = {
   chats: '#/',
   practice: '#/practice',
+  settings: '#/settings',
   chat: (chatId: string) => `#/chat/${chatId}`,
   play: (scenarioId: string, path: string[] = []) => ['#/play', scenarioId, ...path].join('/'),
   script: (scenarioId: string, chatId?: string) => (chatId ? `#/script/${scenarioId}/${chatId}` : `#/script/${scenarioId}`),

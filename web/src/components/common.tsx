@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Modal, StatusBar } from '@freeappstore/sdk/ui';
+import { createPortal } from 'react-dom';
+import { Modal } from '@freeappstore/sdk/ui';
 import { stopAudio, type Voice } from '../dialogue/audio';
 import type { Line } from '../dialogue/model';
 import { ListenError, listenMessage, listenOnce, recognitionCtor } from '../dialogue/speech';
 import { pwa } from '../fas-capabilities/pwa';
-import { href } from '../route';
-import { DisplaySettings, useDisplay, useSpeak, Zh } from './prefs';
+import { useDisplay, useSpeak, Zh } from './prefs';
 
 /** A device-local preference (localStorage, JSON encoded). */
 export function usePref<T>(key: string, initial: T): [T, (value: T) => void] {
@@ -66,15 +66,6 @@ export function LineBlock({ line, voice, meaning }: { line: Line; voice: Voice; 
   </div>;
 }
 
-/** Opens the display settings from any screen. */
-export function SettingsButton() {
-  const [open, setOpen] = useState(false);
-  return <>
-    <IconButton icon="settings" label="Display settings" onClick={() => setOpen(true)} />
-    <Sheet open={open} onClose={() => setOpen(false)} title="Display settings"><DisplaySettings /></Sheet>
-  </>;
-}
-
 export const AUDIO_NOTE = 'Lines are voiced by the Kokoro text-to-speech engine, not recorded by native speakers. Tones and pacing have not been checked, so treat the audio as a guide rather than a pronunciation model. Everything works without sound or a microphone.';
 
 export function AudioChip() {
@@ -85,34 +76,14 @@ export function AudioChip() {
   </>;
 }
 
-/** Top-level screens share a bottom tab bar, with the SDK status bar beneath it. */
-export function TabBar({ active }: { active: 'chats' | 'practice' | 'find' }) {
-  return <div className="dock">
-    <nav className="tabbar" aria-label="Sections">
-      <a href={href.chats} className="tab" aria-current={active === 'chats' ? 'page' : undefined}><Icon name="chat" /><span>Chats</span></a>
-      <a href={href.practice} className="tab" aria-current={active === 'practice' ? 'page' : undefined}><Icon name="book" /><span>Practice</span></a>
-      <a href={href.find()} className="tab" aria-current={active === 'find' ? 'page' : undefined}><Icon name="search" /><span>Phrases</span></a>
-    </nav>
-    <StatusBar />
-  </div>;
-}
+/** The id of the slot in the Shell's top bar where the current screen puts its own buttons. */
+export const HEADER_SLOT = 'screen-actions';
 
-export function TopBar({ back, backLabel, title, subtitle, action }: { back: string; backLabel: string; title: string; subtitle?: string; action?: ReactNode }) {
-  // Pinned just below the Shell's sticky header, whatever its height (it wraps on narrow screens).
-  useEffect(() => {
-    const header = document.querySelector('header');
-    if (!header) return;
-    const sync = () => document.documentElement.style.setProperty('--shell-header-h', `${header.offsetHeight}px`);
-    sync();
-    const observer = new ResizeObserver(sync);
-    observer.observe(header);
-    return () => observer.disconnect();
-  }, []);
-  return <div className="topbar">
-    <a className="icon-btn" href={back} aria-label={backLabel} title={backLabel}><Icon name="back" /></a>
-    <div className="topbar-title"><h1 tabIndex={-1} data-fas-page-heading="">{title}</h1>{subtitle && <p>{subtitle}</p>}</div>
-    {action ?? <span className="icon-btn-spacer" />}
-  </div>;
+/** Renders a screen's buttons into the Shell's top bar, so screens have no bar of their own. */
+export function HeaderActions({ children }: { children: ReactNode }) {
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => setSlot(document.getElementById(HEADER_SLOT)), []);
+  return slot ? createPortal(children, slot) : null;
 }
 
 const CONSENT_KEY = 'dialogue:speech-consent';

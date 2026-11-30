@@ -6,7 +6,7 @@ import { chatTitle, deleteMessage, editMessage, fromSuggestion, messageText, new
 import { applyRepair, type Repair, type Scenario } from '../dialogue/model';
 import { pwa } from '../fas-capabilities/pwa';
 import { href, navigate } from '../route';
-import { AUDIO_NOTE, Icon, IconButton, ListenButton, PlayButton, Sheet, TopBar } from './common';
+import { AUDIO_NOTE, HeaderActions, Icon, IconButton, ListenButton, PlayButton, Sheet } from './common';
 import { UNSAVED_NOTE, useChats } from './chats';
 import { DisplaySettings, useDisplay, useSpeak, Zh } from './prefs';
 
@@ -230,10 +230,13 @@ export function ChatView({ chatId }: { chatId: string }) {
   const topic = pos?.scenario;
 
   return <div className="app">
-    <TopBar back={href.chats} backLabel="All chats" title={title} subtitle={topic ? `${topic.icon} ${categoryOf(topic).title}` : 'Your own chat'}
-      action={<IconButton icon="more" label="Chat menu" onClick={() => setSheet('menu')} />} />
+    <HeaderActions><IconButton icon="more" label="Chat menu" onClick={() => setSheet('menu')} /></HeaderActions>
 
     <div className="app-body thread" aria-live="polite">
+      <header className="chat-head">
+        <h1 tabIndex={-1} data-fas-page-heading="">{title}</h1>
+        <p>{topic ? `${topic.icon} ${categoryOf(topic).title}` : 'Your own chat'}</p>
+      </header>
       {status === 'unsaved' && <p className="system-note warn" role="status">{UNSAVED_NOTE}</p>}
       {!chat.messages.length && <div className="empty-chat">
         <p><strong>Chat with yourself in Mandarin.</strong> Type as <em>Me</em> or as <em>Them</em> — switch with the button next to the message box.</p>

@@ -3,7 +3,9 @@ import { categories, scenarioById } from '../dialogue/catalog';
 import { chatTitle, endingsReached, messageText, newId } from '../dialogue/chat';
 import { href } from '../route';
 import { UNSAVED_NOTE, useChats } from './chats';
-import { AudioChip, Icon, SettingsButton, TabBar } from './common';
+import { TextSizeToggle, ThemeToggle } from '@freeappstore/sdk/ui';
+import { AUDIO_NOTE, AudioChip, Icon } from './common';
+import { DisplaySettings } from './prefs';
 
 const when = (at: number) => {
   const d = new Date(at);
@@ -19,7 +21,7 @@ export function Chats() {
   return <div className="app">
     <div className="app-body">
       <header className="screen-head">
-        <div className="screen-title"><h1 tabIndex={-1} data-fas-page-heading="">Chats</h1><SettingsButton /></div>
+        <h1 tabIndex={-1} data-fas-page-heading="">Chats</h1>
         <p>Every conversation is saved on this device.</p>
       </header>
       {status === 'unsaved' && <p className="hint-text warn" role="status">{UNSAVED_NOTE}</p>}
@@ -46,7 +48,6 @@ export function Chats() {
           </a></li>;
         })}</ul>}
     </div>
-    <TabBar active="chats" />
   </div>;
 }
 
@@ -57,7 +58,7 @@ export function Practice() {
   return <div className="app">
     <div className="app-body">
       <header className="screen-head">
-        <div className="screen-title"><h1 tabIndex={-1} data-fas-page-heading="">Practice</h1><SettingsButton /></div>
+        <h1 tabIndex={-1} data-fas-page-heading="">Practice</h1>
         <p>Short, real-life Mandarin conversations. Each one opens a new chat.</p>
       </header>
       {!chats.some(c => c.messages.length) && <ol className="how" aria-label="How it works">
@@ -83,6 +84,26 @@ export function Practice() {
         })}</ul>
       </section>)}
     </div>
-    <TabBar active="practice" />
+  </div>;
+}
+
+/** The top bar's avatar opens this page: Dialogue needs no account, so it holds the app's settings. */
+export function Settings() {
+  return <div className="app">
+    <div className="app-body">
+      <header className="screen-head">
+        <h1 tabIndex={-1} data-fas-page-heading="">Settings</h1>
+        <p>Saved on this device. No account needed.</p>
+      </header>
+      <div className="list">
+        <div className="list-row setting"><span className="list-main"><strong>Theme</strong></span><ThemeToggle /></div>
+        <div className="list-row setting"><span className="list-main"><strong>Text size</strong></span><TextSizeToggle /></div>
+      </div>
+      <h2 className="section-label sheet-section">Mandarin and audio</h2>
+      <DisplaySettings />
+      <h2 className="section-label sheet-section">About Dialogue</h2>
+      <p className="hint-text">Practise short, real-life Mandarin conversations as a chat with yourself. Every chat stays on this device.</p>
+      <p className="hint-text">{AUDIO_NOTE}</p>
+    </div>
   </div>;
 }
