@@ -29,6 +29,9 @@ const paths: Record<string, ReactNode> = {
   chevron: <path d="M9 6l6 6-6 6" />,
   info: <><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.5h.01" /></>,
   close: <path d="M6 6l12 12M18 6L6 18" />,
+  plus: <path d="M12 5v14M5 12h14" />,
+  trash: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
+  book: <path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2zM4 5v16" />,
   script: <path d="M7 4h10v16H7zM10 8h4M10 12h4M10 16h2" />,
   settings: <><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" /><circle cx="16" cy="6" r="2" /><circle cx="10" cy="12" r="2" /><circle cx="18" cy="18" r="2" /></>,
 };
@@ -83,10 +86,11 @@ export function AudioChip() {
 }
 
 /** Top-level screens share a bottom tab bar, with the SDK status bar beneath it. */
-export function TabBar({ active }: { active: 'home' | 'find' }) {
+export function TabBar({ active }: { active: 'chats' | 'practice' | 'find' }) {
   return <div className="dock">
     <nav className="tabbar" aria-label="Sections">
-      <a href={href.home} className="tab" aria-current={active === 'home' ? 'page' : undefined}><Icon name="chat" /><span>Practice</span></a>
+      <a href={href.chats} className="tab" aria-current={active === 'chats' ? 'page' : undefined}><Icon name="chat" /><span>Chats</span></a>
+      <a href={href.practice} className="tab" aria-current={active === 'practice' ? 'page' : undefined}><Icon name="book" /><span>Practice</span></a>
       <a href={href.find()} className="tab" aria-current={active === 'find' ? 'page' : undefined}><Icon name="search" /><span>Phrases</span></a>
     </nav>
     <StatusBar />

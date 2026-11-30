@@ -13,6 +13,12 @@ not a pronunciation model. Professionally recorded or native-reviewed audio is s
 Regenerate after changing any Mandarin text: `scripts/generate-audio.py` (see its docstring). It adds
 missing files and removes unreferenced ones. `dialogue.test.ts` fails if any line has no file.
 
+## Typed messages (#14)
+
+Chats accept free text. Typed Mandarin has no recording; where the browser has a Mandarin speech-synthesis
+voice, a "Device voice" button reads it (`speakText` in `audio.ts`). Typing a suggested line exactly turns
+it into that scripted line, with its recording.
+
 ## Word clips (pauses between words, #13)
 
 With *Pause between words* on, a line plays word by word with the chosen gap. Words are the groups the pinyin

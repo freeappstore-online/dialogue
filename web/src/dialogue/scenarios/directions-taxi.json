@@ -1,0 +1,136 @@
+{
+  "id": "directions-taxi",
+  "version": "1.0.0",
+  "category": "directions",
+  "icon": "🚕",
+  "title": "Taking a taxi",
+  "summary": "Tell the driver where to go, agree on the route and fare, chat on the way, then get out and pay.",
+  "start": "where",
+  "nodes": {
+    "where": {
+      "speaker": "Driver",
+      "zh": "您好，去哪儿？", "pinyin": "Nín hǎo, qù nǎr?", "en": "Hello — where to?",
+      "variants": [
+        { "zh": "去哪里？", "pinyin": "Qù nǎli?", "en": "Where to?" },
+        { "zh": "您到哪儿？", "pinyin": "Nín dào nǎr?", "en": "Where are you headed?" }
+      ],
+      "rephrase": { "zh": "您要去什么地方？", "pinyin": "Nín yào qù shénme dìfang?", "en": "What place are you going to?" },
+      "choices": [
+        { "id": "airport", "zh": "去浦东机场。", "pinyin": "Qù Pǔdōng jīchǎng.", "en": "To Pudong Airport", "next": "airport" },
+        { "id": "address", "zh": "去这个地址。", "pinyin": "Qù zhège dìzhǐ.", "en": "To this address (showing your phone)", "next": "address" },
+        { "id": "station", "zh": "去火车站，我有点赶时间。", "pinyin": "Qù huǒchēzhàn, wǒ yǒudiǎn gǎn shíjiān.", "en": "To the train station — I’m in a bit of a hurry", "next": "hurry" }
+      ]
+    },
+    "airport": {
+      "speaker": "Driver",
+      "zh": "好的。走高速快一点，过路费您出，行吗？", "pinyin": "Hǎo de. Zǒu gāosù kuài yìdiǎn, guòlùfèi nín chū, xíng ma?", "en": "Okay. The expressway is quicker — you pay the toll. All right?",
+      "rephrase": { "zh": "高速公路比较快，可是要交过路费，可以吗？", "pinyin": "Gāosù gōnglù bǐjiào kuài, kěshì yào jiāo guòlùfèi, kěyǐ ma?", "en": "The expressway is faster, but there’s a toll to pay. Is that okay?" },
+      "choices": [
+        { "id": "ok", "zh": "行，走高速吧。", "pinyin": "Xíng, zǒu gāosù ba.", "en": "Fine, take the expressway", "next": "ride" },
+        { "id": "fare", "zh": "大概多少钱？", "pinyin": "Dàgài duōshao qián?", "en": "Roughly how much will it be?", "next": "fare" },
+        { "id": "no", "zh": "不走高速，慢一点没关系。", "pinyin": "Bù zǒu gāosù, màn yìdiǎn méi guānxi.", "en": "No expressway — slower is fine", "next": "ride" }
+      ]
+    },
+    "fare": {
+      "speaker": "Driver",
+      "zh": "打表的话，大概一百五左右，加上过路费。", "pinyin": "Dǎ biǎo de huà, dàgài yìbǎi wǔ zuǒyòu, jiāshang guòlùfèi.", "en": "On the meter, about 150, plus the toll.",
+      "choices": [
+        { "id": "go", "zh": "好，走吧。", "pinyin": "Hǎo, zǒu ba.", "en": "Okay, let’s go", "next": "ride" },
+        { "id": "meter", "zh": "请打表。", "pinyin": "Qǐng dǎ biǎo.", "en": "Please use the meter", "next": "ride" }
+      ]
+    },
+    "address": {
+      "speaker": "Driver",
+      "zh": "我看看……这个地方我知道，在人民公园附近，对吧？", "pinyin": "Wǒ kànkan…… zhège dìfang wǒ zhīdào, zài Rénmín Gōngyuán fùjìn, duì ba?", "en": "Let me see... I know this place — near People’s Park, right?",
+      "choices": [
+        { "id": "yes", "zh": "对，就是那儿。", "pinyin": "Duì, jiù shì nàr.", "en": "Yes, that’s it", "next": "ride" },
+        { "id": "unsure", "zh": "我不太确定，您按导航走吧。", "pinyin": "Wǒ bú tài quèdìng, nín àn dǎoháng zǒu ba.", "en": "I’m not sure — please follow the navigation", "next": "ride" }
+      ]
+    },
+    "hurry": {
+      "speaker": "Driver",
+      "zh": "几点的车？", "pinyin": "Jǐ diǎn de chē?", "en": "What time is your train?",
+      "rephrase": { "zh": "你的火车几点开？", "pinyin": "Nǐ de huǒchē jǐ diǎn kāi?", "en": "What time does your train leave?" },
+      "choices": [
+        { "id": "half-three", "zh": "三点半的。", "pinyin": "Sān diǎn bàn de.", "en": "Half past three", "next": "hurry-ok" },
+        { "id": "soon", "zh": "二十分钟以后就开了！", "pinyin": "Èrshí fēnzhōng yǐhòu jiù kāi le!", "en": "It leaves in twenty minutes!", "next": "hurry-tight" }
+      ]
+    },
+    "hurry-ok": {
+      "speaker": "Driver",
+      "zh": "来得及，现在不堵车，二十分钟就到。", "pinyin": "Lái de jí, xiànzài bù dǔchē, èrshí fēnzhōng jiù dào.", "en": "We’ll make it — no traffic now. Twenty minutes.",
+      "choices": [
+        { "id": "great", "zh": "太好了，谢谢。", "pinyin": "Tài hǎo le, xièxie.", "en": "Great, thanks", "next": "ride" },
+        { "id": "faster", "zh": "能开快一点吗？", "pinyin": "Néng kāi kuài yìdiǎn ma?", "en": "Could you drive a bit faster?", "next": "safe" }
+      ]
+    },
+    "hurry-tight": {
+      "speaker": "Driver",
+      "zh": "有点紧，我走小路试试。", "pinyin": "Yǒudiǎn jǐn, wǒ zǒu xiǎolù shìshi.", "en": "That’s tight — I’ll try the back streets.",
+      "choices": [
+        { "id": "thanks", "zh": "麻烦您了！", "pinyin": "Máfan nín le!", "en": "Thank you so much!", "next": "ride" },
+        { "id": "rebook", "zh": "要是来不及，我就改签。", "pinyin": "Yàoshi lái bu jí, wǒ jiù gǎiqiān.", "en": "If we don’t make it, I’ll change my ticket", "next": "ride" }
+      ]
+    },
+    "safe": {
+      "speaker": "Driver",
+      "zh": "安全第一，放心，来得及。", "pinyin": "Ānquán dì yī, fàngxīn, lái de jí.", "en": "Safety first. Don’t worry, we’ll make it.",
+      "choices": [
+        { "id": "ok", "zh": "好的，听您的。", "pinyin": "Hǎo de, tīng nín de.", "en": "Okay, you know best", "next": "ride" }
+      ]
+    },
+    "ride": {
+      "speaker": "Driver",
+      "zh": "好的。空调温度可以吗？", "pinyin": "Hǎo de. Kōngtiáo wēndù kěyǐ ma?", "en": "Okay. Is the air-con temperature all right?",
+      "choices": [
+        { "id": "fine", "zh": "可以，谢谢。", "pinyin": "Kěyǐ, xièxie.", "en": "It’s fine, thanks", "next": "arrive" },
+        { "id": "cold", "zh": "有点冷，能关小一点吗？", "pinyin": "Yǒudiǎn lěng, néng guān xiǎo yìdiǎn ma?", "en": "A bit cold — could you turn it down?", "next": "arrive" },
+        { "id": "window", "zh": "我能开窗吗？", "pinyin": "Wǒ néng kāi chuāng ma?", "en": "Can I open the window?", "next": "arrive" }
+      ]
+    },
+    "arrive": {
+      "speaker": "Driver",
+      "zh": "没问题。快到了，您在哪儿下车？", "pinyin": "Méi wèntí. Kuài dào le, nín zài nǎr xià chē?", "en": "No problem. We’re nearly there — where would you like to get out?",
+      "rephrase": { "zh": "我们马上到了，您想在什么地方下车？", "pinyin": "Wǒmen mǎshàng dào le, nín xiǎng zài shénme dìfang xià chē?", "en": "We’re about to arrive — where do you want to get out?" },
+      "choices": [
+        { "id": "here", "zh": "就在这儿停吧。", "pinyin": "Jiù zài zhèr tíng ba.", "en": "Stop right here, please", "next": "pay" },
+        { "id": "door", "zh": "能开到门口吗？", "pinyin": "Néng kāi dào ménkǒu ma?", "en": "Can you drive up to the entrance?", "next": "door" },
+        { "id": "corner", "zh": "前面路口靠边停就行。", "pinyin": "Qiánmiàn lùkǒu kàobiān tíng jiù xíng.", "en": "Just pull over at the next intersection", "next": "pay" }
+      ]
+    },
+    "door": {
+      "speaker": "Driver",
+      "zh": "门口不能停车，我停在旁边，走两步就到。", "pinyin": "Ménkǒu bù néng tíng chē, wǒ tíng zài pángbiān, zǒu liǎng bù jiù dào.", "en": "I can’t stop at the entrance. I’ll stop just beside it — a few steps away.",
+      "choices": [
+        { "id": "ok", "zh": "好的，没问题。", "pinyin": "Hǎo de, méi wèntí.", "en": "Okay, no problem", "next": "pay" }
+      ]
+    },
+    "pay": {
+      "speaker": "Driver",
+      "zh": "到了。您扫码还是付现金？", "pinyin": "Dào le. Nín sǎo mǎ háishi fù xiànjīn?", "en": "Here we are. Will you scan a code or pay cash?",
+      "choices": [
+        { "id": "scan", "zh": "我扫码。", "pinyin": "Wǒ sǎo mǎ.", "en": "I’ll scan", "next": "paid-end" },
+        { "id": "cash", "zh": "付现金。", "pinyin": "Fù xiànjīn.", "en": "Cash", "next": "cash-end" },
+        { "id": "wechat", "zh": "可以用微信吗？", "pinyin": "Kěyǐ yòng Wēixìn ma?", "en": "Can I use WeChat?", "next": "wechat-end" }
+      ]
+    },
+    "paid-end": {
+      "speaker": "Driver",
+      "zh": "收到了，谢谢。别忘了随身物品，慢走！", "pinyin": "Shōu dào le, xièxie. Bié wàng le suíshēn wùpǐn, màn zǒu!", "en": "Got it, thanks. Don’t forget your things — take care!",
+      "outcome": "You pay by phone and get out with your things.",
+      "choices": []
+    },
+    "cash-end": {
+      "speaker": "Driver",
+      "zh": "找您零钱，拿好。慢走！", "pinyin": "Zhǎo nín língqián, ná hǎo. Màn zǒu!", "en": "Here’s your change. Take care!",
+      "outcome": "You pay cash and get your change.",
+      "choices": []
+    },
+    "wechat-end": {
+      "speaker": "Driver",
+      "zh": "可以，扫这个码就行。", "pinyin": "Kěyǐ, sǎo zhège mǎ jiù xíng.", "en": "Sure — just scan this code.",
+      "outcome": "You pay with WeChat.",
+      "choices": []
+    }
+  }
+}

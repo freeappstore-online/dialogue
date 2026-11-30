@@ -13,13 +13,16 @@ export type Display = {
   playThem: boolean;
   playYou: boolean;
   autoplay: boolean;
-  delay: number;
+  /** The other person answers from the script after a scripted reply. */
+  autoReply: boolean;
+  /** Suggested replies show their Mandarin, not only the English meaning. */
+  suggestZh: boolean;
   /** Playback rate, pitch preserved. */
   speed: number;
   /** Milliseconds of silence between words; 0 plays the whole line as recorded. */
   pause: number;
 };
-export const DEFAULT_DISPLAY: Display = { pinyin: 'above', meaning: true, size: 'm', bold: false, playThem: true, playYou: true, autoplay: true, delay: 0, speed: 1, pause: 0 };
+export const DEFAULT_DISPLAY: Display = { pinyin: 'above', meaning: true, size: 'm', bold: false, playThem: true, playYou: true, autoplay: true, autoReply: true, suggestZh: false, speed: 1, pause: 0 };
 const KEY = 'dialogue:display';
 
 const Ctx = createContext<[Display, (patch: Partial<Display>) => void]>([DEFAULT_DISPLAY, () => {}]);
@@ -106,8 +109,8 @@ export function DisplaySettings() {
       <Toggle label="Play buttons on their lines" checked={d.playThem} onChange={playThem => set({ playThem })} />
       <Toggle label="Play buttons on my replies" detail="Hear your own reply, before or after sending" checked={d.playYou} onChange={playYou => set({ playYou })} />
       <Toggle label="Auto-play their lines" checked={d.autoplay} onChange={autoplay => set({ autoplay })} />
-      <label className="list-row"><span className="list-main"><strong>Thinking time</strong><span>Before the reply hint appears</span></span>
-        <select value={d.delay} onChange={e => set({ delay: Number(e.target.value) })}><option value={0}>Off</option><option value={5}>5 s</option><option value={10}>10 s</option><option value={20}>20 s</option></select></label>
+      <Toggle label="They answer from the script" detail="After a suggested reply, their next line follows by itself" checked={d.autoReply} onChange={autoReply => set({ autoReply })} />
+      <Toggle label="Mandarin on suggested replies" detail="Off: only the meaning, so you work out how to say it" checked={d.suggestZh} onChange={suggestZh => set({ suggestZh })} />
     </div>
   </>;
 }

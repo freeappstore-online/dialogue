@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
 import { phrases, scenarioById, scenarios } from '../dialogue/catalog';
 import { buildEntries, likely, matchTranscripts, search, type Entry } from '../dialogue/finder';
+import { position } from '../dialogue/chat';
 import { pathTo } from '../dialogue/model';
+import { useChats } from './chats';
 import { href } from '../route';
 import { Icon, LineBlock, ListenButton, PlayButton, SettingsButton, Sheet, TabBar } from './common';
 import { useDisplay, Zh } from './prefs';
@@ -17,9 +19,12 @@ function EntryRow({ entry, label, onOpen }: { entry: Entry; label?: string; onOp
   </button></li>;
 }
 
-export function Finder({ scenarioId, path = [], nodeId }: { scenarioId?: string; path?: string[]; nodeId?: string }) {
+export function Finder({ chatId }: { chatId?: string }) {
   const entries = useMemo(() => buildEntries(scenarios, phrases), []);
-  const ctx = { scenarioId, nodeId };
+  const chat = useChats().chats.find(c => c.id === chatId);
+  const pos = chat ? position(chat.messages, scenarioById) : null;
+  const scenarioId = pos?.scenario.id;
+  const ctx = { scenarioId, nodeId: pos?.nodeId };
   const [query, setQuery] = useState('');
   const [heard, setHeard] = useState<string[] | null>(null);
   const [open, setOpen] = useState<Entry | null>(null);
@@ -37,7 +42,7 @@ export function Finder({ scenarioId, path = [], nodeId }: { scenarioId?: string;
         <div className="screen-title"><h1 tabIndex={-1} data-fas-page-heading="">Phrases</h1><SettingsButton /></div>
         <p>Find what someone said and see replies you can use</p>
       </header>
-      {scenario && <a className="context-chip" href={href.play(scenario.id, path)}><Icon name="back" /> Back to {scenario.icon} {scenario.title}</a>}
+      {chat && <a className="context-chip" href={href.chat(chat.id)}><Icon name="back" /> Back to the chat{scenario ? ` · ${scenario.icon} ${scenario.title}` : ''}</a>}
       <div className="search-field">
         <Icon name="search" />
         <label htmlFor="find-q" className="sr-only">Search by meaning, Mandarin or pinyin</label>
@@ -82,7 +87,7 @@ export function Finder({ scenarioId, path = [], nodeId }: { scenarioId?: string;
           <p className="detail-text"><Zh line={open} className="detail-zh" /></p>
           <p className="meaning">{open.en}</p>
           {playThem && <PlayButton voice="them" line={open} label={`Play: ${open.en}`} />}
-          {source && open.source && <a className="btn primary detail-action" href={href.play(source.id, pathTo(source, open.source.nodeId))}>Practise from here</a>}
+          {source && open.source && <a className="btn primary detail-action" href={href.play(source.id, pathTo(source, open.source.nodeId))}>Practise from here in a new chat</a>}
         </div>
         <h3 className="section-label">Replies you can use</h3>
         {open.replies.length ? open.replies.map(r => <LineBlock key={r.zh} line={r} voice="you" meaning />) : <p className="hint-text">This line ends the conversation.</p>}

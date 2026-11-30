@@ -10,7 +10,7 @@ const endings = (s: Scenario) => Object.entries(s.nodes).filter(([, n]) => !n.ch
 
 describe('scenario catalog', () => {
   it('groups focused, independently launchable trees by category', () => {
-    expect(categories.map(c => c.title)).toEqual(['Restaurant / Food', 'Directions', 'Appointments']);
+    expect(categories.map(c => c.title)).toEqual(['Restaurant / Food', 'Getting around', 'Shopping', 'Hotel', 'Appointments']);
     expect(categories[0].scenarios.map(s => s.id)).toEqual(['restaurant-arrival', 'restaurant-ordering', 'restaurant-bill']);
     // The bill tree starts at the bill, not at arrival or ordering.
     expect(categories[0].scenarios[2].nodes[categories[0].scenarios[2].start].zh).toBe('还需要点别的吗？');
@@ -58,10 +58,15 @@ describe('scenario catalog', () => {
 
   it('routes conversations by choice path; every node has a path from the start', () => {
     for (const s of scenarios) for (const id of Object.keys(s.nodes)) expect(walk(s, pathTo(s, id)).nodeId).toBe(id);
-    expect(parseRoute(href.play('restaurant-ordering', ['recommend', 'spicy']))).toMatchObject({ view: 'play', nodeId: 'pork-spicy', path: ['recommend', 'spicy'] });
-    expect(parseRoute('#/play/restaurant-ordering/recommend/bogus/x')).toMatchObject({ nodeId: 'recommend', path: ['recommend'] });
-    expect(parseRoute('#/play/nope')).toEqual({ view: 'home' });
-    expect(parseRoute('#access_token=abc')).toEqual({ view: 'home' });
+    expect(parseRoute(href.play('restaurant-ordering', ['recommend', 'spicy']))).toEqual({ view: 'start', scenarioId: 'restaurant-ordering', path: ['recommend', 'spicy'] });
+    expect(parseRoute('#/play/restaurant-ordering/recommend/bogus/x')).toMatchObject({ path: ['recommend'] });
+    expect(parseRoute('#/play/nope')).toEqual({ view: 'chats' });
+    expect(parseRoute('#access_token=abc')).toEqual({ view: 'chats' });
+    expect(parseRoute(href.chat('abc123'))).toEqual({ view: 'chat', chatId: 'abc123' });
+    expect(parseRoute('#/chat/../x')).toEqual({ view: 'chats' });
+    expect(parseRoute(href.find('abc123'))).toEqual({ view: 'find', chatId: 'abc123' });
+    expect(parseRoute(href.script('hotel-checkin', 'abc123'))).toEqual({ view: 'script', scenarioId: 'hotel-checkin', chatId: 'abc123' });
+    expect(parseRoute(href.practice)).toEqual({ view: 'practice' });
   });
 
   it('rejects broken graphs', () => {

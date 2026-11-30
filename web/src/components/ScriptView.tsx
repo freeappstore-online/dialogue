@@ -17,16 +17,16 @@ const jump = (id: string) => {
   el?.focus({ preventScroll: true });
 };
 
-export function ScriptView({ scenario }: { scenario: Scenario }) {
+export function ScriptView({ scenario, chatId }: { scenario: Scenario; chatId?: string }) {
   const order = scriptOrder(scenario);
   const num = Object.fromEntries(order.map((id, i) => [id, i + 1]));
   return <div className="app">
-    <TopBar back={href.play(scenario.id)} backLabel="Back to the conversation" title="Full script" subtitle={`${scenario.icon} ${scenario.title} · ${categoryOf(scenario).title}`} action={<SettingsButton />} />
+    <TopBar back={chatId ? href.chat(chatId) : href.practice} backLabel={chatId ? 'Back to the chat' : 'Back to Practice'} title="Full script" subtitle={`${scenario.icon} ${scenario.title} · ${categoryOf(scenario).title}`} action={<SettingsButton />} />
     <div className="app-body">
       <ol className="script">{order.map(id => {
         const n = scenario.nodes[id];
         return <li key={id} id={`node-${id}`} tabIndex={-1} className="script-node">
-          <div className="script-head"><span className="step">{num[id]}</span><span className="bubble-speaker">{n.speaker}</span><a className="text-btn" href={href.play(scenario.id, pathTo(scenario, id))}>Practise from here</a></div>
+          <div className="script-head"><span className="step">{num[id]}</span><span className="bubble-speaker">{n.speaker}</span><a className="text-btn" href={href.play(scenario.id, pathTo(scenario, id))}>Start a chat here</a></div>
           <LineBlock line={n} voice="them" meaning />
           {!!n.variants?.length && <div className="also"><h3 className="section-label">Also heard as</h3>{n.variants.map(v => <LineBlock key={v.zh} line={v} voice="them" meaning />)}</div>}
           {n.rephrase && <div className="also"><h3 className="section-label">Said another way</h3><LineBlock line={n.rephrase} voice="them" meaning /></div>}

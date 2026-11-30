@@ -1,10 +1,10 @@
 {
   "id": "restaurant-ordering",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "category": "restaurant",
   "icon": "🍜",
   "title": "Ordering food and drinks",
-  "summary": "Order a dish, ask for a recommendation, handle a sold-out dish or a dietary need, then pick a drink.",
+  "summary": "Order a dish, ask for a recommendation, handle a sold-out dish or a dietary need, then drinks, soup and timing.",
   "start": "order",
   "nodes": {
     "order": {
@@ -97,22 +97,16 @@
       ],
       "rephrase": { "zh": "您想要什么饮料？", "pinyin": "Nín xiǎng yào shénme yǐnliào?", "en": "What drink would you like?" },
       "choices": [
-        { "id": "tea", "zh": "来一壶茶吧。", "pinyin": "Lái yì hú chá ba.", "en": "A pot of tea, please", "next": "order-end" },
-        { "id": "water", "zh": "一杯温水就好。", "pinyin": "Yì bēi wēn shuǐ jiù hǎo.", "en": "Just a glass of warm water", "next": "order-end" },
-        { "id": "beer", "zh": "有冰啤酒吗？", "pinyin": "Yǒu bīng píjiǔ ma?", "en": "Do you have cold beer?", "next": "beer-end" },
-        { "id": "none", "zh": "不用了，谢谢。", "pinyin": "Bú yòng le, xièxie.", "en": "No thanks", "next": "order-end" }
+        { "id": "tea", "zh": "来一壶茶吧。", "pinyin": "Lái yì hú chá ba.", "en": "A pot of tea, please", "next": "more" },
+        { "id": "water", "zh": "一杯温水就好。", "pinyin": "Yì bēi wēn shuǐ jiù hǎo.", "en": "Just a glass of warm water", "next": "more" },
+        { "id": "beer", "zh": "有冰啤酒吗？", "pinyin": "Yǒu bīng píjiǔ ma?", "en": "Do you have cold beer?", "next": "beer" },
+        { "id": "none", "zh": "不用了，谢谢。", "pinyin": "Bú yòng le, xièxie.", "en": "No thanks", "next": "more" }
       ]
     },
     "order-end": {
       "speaker": "Waiter",
       "zh": "好的，马上来。请稍等！", "pinyin": "Hǎo de, mǎshàng lái. Qǐng shāo děng!", "en": "Coming right up. Please wait a moment!",
       "outcome": "Your order is placed.",
-      "choices": []
-    },
-    "beer-end": {
-      "speaker": "Waiter",
-      "zh": "有，青岛啤酒，冰的。马上给您拿。", "pinyin": "Yǒu, Qīngdǎo píjiǔ, bīng de. Mǎshàng gěi nín ná.", "en": "Yes — cold Tsingtao. I'll bring it right away.",
-      "outcome": "Your order is placed with a cold beer.",
       "choices": []
     },
     "minute-end": {
@@ -125,6 +119,47 @@
       "speaker": "Waiter",
       "zh": "好的，您慢慢看。需要时请叫我。", "pinyin": "Hǎo de, nín mànman kàn. Xūyào shí qǐng jiào wǒ.", "en": "Take your time. Please call me when you are ready.",
       "outcome": "You keep looking at the menu.",
+      "choices": []
+    },
+    "beer": {
+      "speaker": "Waiter",
+      "zh": "有，青岛啤酒，冰的。要几瓶？", "pinyin": "Yǒu, Qīngdǎo píjiǔ, bīng de. Yào jǐ píng?", "en": "Yes — cold Tsingtao. How many bottles?",
+      "choices": [
+        { "id": "one", "zh": "一瓶就够了。", "pinyin": "Yì píng jiù gòu le.", "en": "Just one", "next": "more" },
+        { "id": "two", "zh": "来两瓶。", "pinyin": "Lái liǎng píng.", "en": "Two, please", "next": "more" }
+      ]
+    },
+    "more": {
+      "speaker": "Waiter",
+      "zh": "好的。还要别的吗？来个汤怎么样？", "pinyin": "Hǎo de. Hái yào bié de ma? Lái ge tāng zěnmeyàng?", "en": "Okay. Anything else? How about a soup?",
+      "rephrase": { "zh": "您还想点什么吗？要不要一个汤？", "pinyin": "Nín hái xiǎng diǎn shénme ma? Yào bu yào yí ge tāng?", "en": "Would you like to order anything more? Maybe a soup?" },
+      "choices": [
+        { "id": "enough", "zh": "不用了，够了。", "pinyin": "Bú yòng le, gòu le.", "en": "No thanks, that’s enough", "next": "order-end" },
+        { "id": "soup", "zh": "好，来一个汤。", "pinyin": "Hǎo, lái yí ge tāng.", "en": "Sure, one soup", "next": "soup" },
+        { "id": "rice", "zh": "再来一碗米饭。", "pinyin": "Zài lái yì wǎn mǐfàn.", "en": "And a bowl of rice, please", "next": "order-end" },
+        { "id": "how-long", "zh": "要等多久？", "pinyin": "Yào děng duō jiǔ?", "en": "How long will it take?", "next": "wait-time" }
+      ]
+    },
+    "soup": {
+      "speaker": "Waiter",
+      "zh": "我们有西红柿鸡蛋汤和酸辣汤。", "pinyin": "Wǒmen yǒu xīhóngshì jīdàn tāng hé suānlà tāng.", "en": "We have tomato and egg soup, and hot and sour soup.",
+      "choices": [
+        { "id": "tomato", "zh": "西红柿鸡蛋汤吧。", "pinyin": "Xīhóngshì jīdàn tāng ba.", "en": "Tomato and egg soup, please", "next": "order-end" },
+        { "id": "hot-sour", "zh": "酸辣汤，谢谢。", "pinyin": "Suānlà tāng, xièxie.", "en": "Hot and sour soup, thanks", "next": "order-end" }
+      ]
+    },
+    "wait-time": {
+      "speaker": "Waiter",
+      "zh": "大概十五分钟。", "pinyin": "Dàgài shíwǔ fēnzhōng.", "en": "About fifteen minutes.",
+      "choices": [
+        { "id": "ok", "zh": "好的，不着急。", "pinyin": "Hǎo de, bù zháojí.", "en": "Okay, no rush", "next": "order-end" },
+        { "id": "hurry", "zh": "我们赶时间，能快一点吗？", "pinyin": "Wǒmen gǎn shíjiān, néng kuài yìdiǎn ma?", "en": "We’re in a hurry — could it be a bit quicker?", "next": "rush-end" }
+      ]
+    },
+    "rush-end": {
+      "speaker": "Waiter",
+      "zh": "好的，我让厨房先做您的。", "pinyin": "Hǎo de, wǒ ràng chúfáng xiān zuò nín de.", "en": "Okay, I’ll ask the kitchen to make yours first.",
+      "outcome": "Your order is placed, and the kitchen will hurry it.",
       "choices": []
     }
   }

@@ -6,6 +6,9 @@ import directionsStreet from './scenarios/directions-street.json';
 import directionsSubway from './scenarios/directions-subway.json';
 import appointmentBook from './scenarios/appointment-book.json';
 import appointmentChange from './scenarios/appointment-change.json';
+import directionsTaxi from './scenarios/directions-taxi.json';
+import shoppingMarket from './scenarios/shopping-market.json';
+import hotelCheckin from './scenarios/hotel-checkin.json';
 import repairData from './repairs.json';
 import phraseData from './phrases.json';
 
@@ -13,7 +16,9 @@ export type Category = { id: string; title: string; scenarios: Scenario[] };
 
 export const categories: Category[] = [
   { id: 'restaurant', title: 'Restaurant / Food', scenarios: [restaurantArrival, restaurantOrdering, restaurantBill] },
-  { id: 'directions', title: 'Directions', scenarios: [directionsStreet, directionsSubway] },
+  { id: 'directions', title: 'Getting around', scenarios: [directionsStreet, directionsSubway, directionsTaxi] },
+  { id: 'shopping', title: 'Shopping', scenarios: [shoppingMarket] },
+  { id: 'hotel', title: 'Hotel', scenarios: [hotelCheckin] },
   { id: 'appointments', title: 'Appointments', scenarios: [appointmentBook, appointmentChange] },
 ];
 export const scenarios: Scenario[] = categories.flatMap(c => c.scenarios);
@@ -30,3 +35,9 @@ for (const category of categories) {
   }
 }
 if (new Set(scenarios.map(s => s.id)).size !== scenarios.length) throw new Error('Duplicate scenario id');
+
+/** The conversation that naturally follows in the same category (arrive → order → pay), if any. */
+export function nextScenario(s: Scenario): Scenario | undefined {
+  const list = categoryOf(s).scenarios;
+  return list[list.indexOf(s) + 1];
+}

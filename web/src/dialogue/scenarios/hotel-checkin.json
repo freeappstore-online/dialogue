@@ -1,0 +1,162 @@
+{
+  "id": "hotel-checkin",
+  "version": "1.0.0",
+  "category": "hotel",
+  "icon": "🏨",
+  "title": "Checking in at a hotel",
+  "summary": "Check in with a booking or ask for a room, arrive early, pay the deposit and ask about breakfast and Wi-Fi.",
+  "start": "hello",
+  "nodes": {
+    "hello": {
+      "speaker": "Receptionist",
+      "zh": "您好，请问是入住吗？", "pinyin": "Nín hǎo, qǐngwèn shì rùzhù ma?", "en": "Hello — are you checking in?",
+      "variants": [
+        { "zh": "您好，办入住吗？", "pinyin": "Nín hǎo, bàn rùzhù ma?", "en": "Hello — checking in?" }
+      ],
+      "rephrase": { "zh": "您好，您今天住在我们这儿吗？", "pinyin": "Nín hǎo, nín jīntiān zhù zài wǒmen zhèr ma?", "en": "Hello — are you staying with us tonight?" },
+      "choices": [
+        { "id": "booked", "zh": "对，我在网上订了房间。", "pinyin": "Duì, wǒ zài wǎng shang dìngle fángjiān.", "en": "Yes, I booked a room online", "next": "passport" },
+        { "id": "walk-in", "zh": "还有空房间吗？", "pinyin": "Hái yǒu kòng fángjiān ma?", "en": "Do you have any rooms free?", "next": "walk-in" },
+        { "id": "early", "zh": "我来早了，现在能入住吗？", "pinyin": "Wǒ lái zǎo le, xiànzài néng rùzhù ma?", "en": "I’m early — can I check in now?", "next": "early" }
+      ]
+    },
+    "walk-in": {
+      "speaker": "Receptionist",
+      "zh": "有，大床房四百八一晚，双床房五百二。", "pinyin": "Yǒu, dàchuáng fáng sìbǎi bā yì wǎn, shuāngchuáng fáng wǔbǎi èr.", "en": "Yes — a double room is 480 a night; a twin is 520.",
+      "rephrase": { "zh": "有空房。一张大床的四百八，两张床的五百二。", "pinyin": "Yǒu kòng fáng. Yì zhāng dà chuáng de sìbǎi bā, liǎng zhāng chuáng de wǔbǎi èr.", "en": "We have rooms: one big bed is 480, two beds is 520." },
+      "choices": [
+        { "id": "double", "zh": "要一间大床房。", "pinyin": "Yào yì jiān dàchuáng fáng.", "en": "A double room, please", "next": "nights" },
+        { "id": "cheaper", "zh": "有便宜一点的吗？", "pinyin": "Yǒu piányi yìdiǎn de ma?", "en": "Anything cheaper?", "next": "cheaper" },
+        { "id": "see", "zh": "能先看看房间吗？", "pinyin": "Néng xiān kànkan fángjiān ma?", "en": "Can I see the room first?", "next": "see-room" }
+      ]
+    },
+    "cheaper": {
+      "speaker": "Receptionist",
+      "zh": "没有窗户的房间三百八。", "pinyin": "Méiyǒu chuānghu de fángjiān sānbǎi bā.", "en": "A room without a window is 380.",
+      "choices": [
+        { "id": "ok", "zh": "那就要这个。", "pinyin": "Nà jiù yào zhège.", "en": "I’ll take that, then", "next": "nights" },
+        { "id": "window", "zh": "我还是要有窗户的。", "pinyin": "Wǒ háishi yào yǒu chuānghu de.", "en": "I’d still like one with a window", "next": "nights" }
+      ]
+    },
+    "see-room": {
+      "speaker": "Receptionist",
+      "zh": "可以，我让同事带您上去看看。", "pinyin": "Kěyǐ, wǒ ràng tóngshì dài nín shàngqu kànkan.", "en": "Sure — my colleague will take you up to have a look.",
+      "choices": [
+        { "id": "take", "zh": "看过了，不错，就要这间。", "pinyin": "Kàn guo le, búcuò, jiù yào zhè jiān.", "en": "I’ve seen it — it’s nice, I’ll take it", "next": "nights" },
+        { "id": "think", "zh": "我再考虑一下，谢谢。", "pinyin": "Wǒ zài kǎolǜ yíxià, xièxie.", "en": "I’ll think it over, thanks", "next": "think-end" }
+      ]
+    },
+    "nights": {
+      "speaker": "Receptionist",
+      "zh": "好的，住几晚？", "pinyin": "Hǎo de, zhù jǐ wǎn?", "en": "Okay. How many nights?",
+      "rephrase": { "zh": "您打算住几个晚上？", "pinyin": "Nín dǎsuan zhù jǐ ge wǎnshang?", "en": "How many nights are you planning to stay?" },
+      "choices": [
+        { "id": "two", "zh": "两晚。", "pinyin": "Liǎng wǎn.", "en": "Two nights", "next": "passport" },
+        { "id": "one", "zh": "还不确定，可以先住一晚吗？", "pinyin": "Hái bú quèdìng, kěyǐ xiān zhù yì wǎn ma?", "en": "Not sure yet — can I start with one night?", "next": "passport" }
+      ]
+    },
+    "early": {
+      "speaker": "Receptionist",
+      "zh": "现在才十一点，房间两点以后才能准备好。", "pinyin": "Xiànzài cái shíyī diǎn, fángjiān liǎng diǎn yǐhòu cái néng zhǔnbèi hǎo.", "en": "It’s only eleven; rooms are ready after two.",
+      "choices": [
+        { "id": "luggage", "zh": "可以先寄存行李吗？", "pinyin": "Kěyǐ xiān jìcún xíngli ma?", "en": "Can I leave my luggage first?", "next": "luggage-end" },
+        { "id": "fee", "zh": "早点入住要加钱吗？", "pinyin": "Zǎo diǎn rùzhù yào jiā qián ma?", "en": "Is there a charge to check in early?", "next": "early-fee" },
+        { "id": "wait", "zh": "好，那我等一下。", "pinyin": "Hǎo, nà wǒ děng yíxià.", "en": "Okay, I’ll wait", "next": "wait-end" }
+      ]
+    },
+    "early-fee": {
+      "speaker": "Receptionist",
+      "zh": "有空房的话，可以免费提前。我查一下……有了！", "pinyin": "Yǒu kòng fáng de huà, kěyǐ miǎnfèi tíqián. Wǒ chá yíxià…… yǒu le!", "en": "If a room is free, early check-in costs nothing. Let me check... there is one!",
+      "choices": [
+        { "id": "great", "zh": "太好了！", "pinyin": "Tài hǎo le!", "en": "Great!", "next": "passport" },
+        { "id": "thanks", "zh": "谢谢，麻烦您了。", "pinyin": "Xièxie, máfan nín le.", "en": "Thank you for your trouble", "next": "passport" }
+      ]
+    },
+    "passport": {
+      "speaker": "Receptionist",
+      "zh": "好的，请出示一下您的护照。", "pinyin": "Hǎo de, qǐng chūshì yíxià nín de hùzhào.", "en": "Okay — may I see your passport, please?",
+      "rephrase": { "zh": "办入住需要您的护照，可以给我看一下吗？", "pinyin": "Bàn rùzhù xūyào nín de hùzhào, kěyǐ gěi wǒ kàn yíxià ma?", "en": "I need your passport to check you in. May I see it?" },
+      "choices": [
+        { "id": "here", "zh": "给您。", "pinyin": "Gěi nín.", "en": "Here you are", "next": "deposit" },
+        { "id": "friend", "zh": "护照在我朋友那儿，他马上到。", "pinyin": "Hùzhào zài wǒ péngyou nàr, tā mǎshàng dào.", "en": "My friend has my passport — they’ll be here in a moment", "next": "passport-wait-end" }
+      ]
+    },
+    "deposit": {
+      "speaker": "Receptionist",
+      "zh": "需要交五百块押金，退房的时候退给您。", "pinyin": "Xūyào jiāo wǔbǎi kuài yājīn, tuìfáng de shíhou tuì gěi nín.", "en": "There’s a 500-yuan deposit, refunded when you check out.",
+      "rephrase": { "zh": "入住要先付五百块，走的时候还给您。", "pinyin": "Rùzhù yào xiān fù wǔbǎi kuài, zǒu de shíhou huán gěi nín.", "en": "You pay 500 first when you check in; we give it back when you leave." },
+      "choices": [
+        { "id": "card", "zh": "可以刷信用卡吗？", "pinyin": "Kěyǐ shuā xìnyòngkǎ ma?", "en": "Can I use a credit card?", "next": "room" },
+        { "id": "alipay", "zh": "我用支付宝付。", "pinyin": "Wǒ yòng Zhīfùbǎo fù.", "en": "I’ll pay with Alipay", "next": "room" },
+        { "id": "why", "zh": "为什么要押金？", "pinyin": "Wèishénme yào yājīn?", "en": "Why is there a deposit?", "next": "why-deposit" }
+      ]
+    },
+    "why-deposit": {
+      "speaker": "Receptionist",
+      "zh": "这是酒店规定，房间没问题的话，全部退还。", "pinyin": "Zhè shì jiǔdiàn guīdìng, fángjiān méi wèntí de huà, quánbù tuìhuán.", "en": "It’s hotel policy — it’s all refunded if the room is fine.",
+      "choices": [
+        { "id": "ok", "zh": "明白了，我扫码付。", "pinyin": "Míngbai le, wǒ sǎo mǎ fù.", "en": "I see — I’ll scan to pay", "next": "room" }
+      ]
+    },
+    "room": {
+      "speaker": "Receptionist",
+      "zh": "好了，您的房间是八零六，这是房卡。早餐七点到十点，在二楼。", "pinyin": "Hǎo le, nín de fángjiān shì bā líng liù, zhè shì fángkǎ. Zǎocān qī diǎn dào shí diǎn, zài èr lóu.", "en": "All set — room 806, and here’s your key card. Breakfast is 7 to 10 on the second floor.",
+      "rephrase": { "zh": "您住八零六，房卡给您。二楼有早餐，七点到十点。", "pinyin": "Nín zhù bā líng liù, fángkǎ gěi nín. Èr lóu yǒu zǎocān, qī diǎn dào shí diǎn.", "en": "You’re in 806 — here’s the key card. Breakfast is on the second floor, 7 to 10." },
+      "choices": [
+        { "id": "wifi", "zh": "无线网密码是多少？", "pinyin": "Wúxiànwǎng mìmǎ shì duōshao?", "en": "What’s the Wi-Fi password?", "next": "wifi" },
+        { "id": "checkout", "zh": "几点退房？", "pinyin": "Jǐ diǎn tuìfáng?", "en": "What time is check-out?", "next": "checkout-end" },
+        { "id": "thanks", "zh": "好的，谢谢！", "pinyin": "Hǎo de, xièxie!", "en": "Okay, thanks!", "next": "thanks-end" }
+      ]
+    },
+    "wifi": {
+      "speaker": "Receptionist",
+      "zh": "密码在房卡套上，八个八。", "pinyin": "Mìmǎ zài fángkǎ tào shang, bā ge bā.", "en": "The password is on the key-card sleeve: eight eights.",
+      "choices": [
+        { "id": "thanks", "zh": "好的，谢谢！", "pinyin": "Hǎo de, xièxie!", "en": "Okay, thanks!", "next": "thanks-end" },
+        { "id": "wake-up", "zh": "还有，明天早上七点能叫醒我吗？", "pinyin": "Hái yǒu, míngtiān zǎoshang qī diǎn néng jiàoxǐng wǒ ma?", "en": "Also, could I get a 7 a.m. wake-up call?", "next": "wakeup-end" }
+      ]
+    },
+    "thanks-end": {
+      "speaker": "Receptionist",
+      "zh": "不客气，祝您入住愉快！", "pinyin": "Bú kèqi, zhù nín rùzhù yúkuài!", "en": "You’re welcome — enjoy your stay!",
+      "outcome": "You’re checked in with your key card.",
+      "choices": []
+    },
+    "checkout-end": {
+      "speaker": "Receptionist",
+      "zh": "中午十二点以前。需要的话可以延迟到两点。", "pinyin": "Zhōngwǔ shí'èr diǎn yǐqián. Xūyào de huà kěyǐ yánchí dào liǎng diǎn.", "en": "Before noon — we can extend it to two if you need.",
+      "outcome": "Checked in, and you know the check-out time.",
+      "choices": []
+    },
+    "wakeup-end": {
+      "speaker": "Receptionist",
+      "zh": "没问题，明天早上七点给您打电话。晚安！", "pinyin": "Méi wèntí, míngtiān zǎoshang qī diǎn gěi nín dǎ diànhuà. Wǎn'ān!", "en": "No problem — we’ll call you at seven tomorrow morning. Good night!",
+      "outcome": "Checked in, with a 7 a.m. wake-up call.",
+      "choices": []
+    },
+    "luggage-end": {
+      "speaker": "Receptionist",
+      "zh": "可以，这是您的行李牌，两点以后来拿。", "pinyin": "Kěyǐ, zhè shì nín de xínglipái, liǎng diǎn yǐhòu lái ná.", "en": "Sure — here’s your luggage tag. Come back for it after two.",
+      "outcome": "Your luggage is stored until the room is ready.",
+      "choices": []
+    },
+    "wait-end": {
+      "speaker": "Receptionist",
+      "zh": "好的，大堂有免费咖啡，请随意。", "pinyin": "Hǎo de, dàtáng yǒu miǎnfèi kāfēi, qǐng suíyì.", "en": "Okay. There’s free coffee in the lobby — help yourself.",
+      "outcome": "You wait in the lobby until the room is ready.",
+      "choices": []
+    },
+    "passport-wait-end": {
+      "speaker": "Receptionist",
+      "zh": "好的，那您先在那边坐一下。", "pinyin": "Hǎo de, nà nín xiān zài nàbiān zuò yíxià.", "en": "Okay, please have a seat over there for now.",
+      "outcome": "You wait in the lobby for your friend and the passport.",
+      "choices": []
+    },
+    "think-end": {
+      "speaker": "Receptionist",
+      "zh": "好的，欢迎随时回来。", "pinyin": "Hǎo de, huānyíng suíshí huílai.", "en": "Of course — you’re welcome back any time.",
+      "outcome": "You leave to think it over.",
+      "choices": []
+    }
+  }
+}

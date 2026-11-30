@@ -67,6 +67,7 @@ export function stopAudio(): void {
   current = null;
   if (!playing) return;
   element().pause();
+  if (canSpeakText()) speechSynthesis.cancel();
   playing.abort.abort();
   playing.done();
 }
@@ -122,5 +123,23 @@ function playClips(clips: Clip[], rate: number, gapMs: number): Promise<void> {
     player.addEventListener('ended', () => next(), { signal: abort.signal });
     player.addEventListener('error', () => failed(src, new Error('Audio unavailable')), { signal: abort.signal });
     start(clips[0].primary);
+  });
+}
+
+/** Typed Mandarin has no recording: the device's own Mandarin voice reads it, where there is one. */
+export const canSpeakText = () => typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined';
+
+export function speakText(text: string, rate = 1): Promise<void> {
+  stopAudio();
+  if (!canSpeakText()) return Promise.reject(new Error('No device voice'));
+  return new Promise((resolve, reject) => {
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'zh-CN';
+    u.rate = rate;
+    const entry = { abort: new AbortController(), done: () => { speechSynthesis.cancel(); resolve(); } };
+    current = entry;
+    u.onend = () => { if (current === entry) current = null; resolve(); };
+    u.onerror = e => { if (current === entry) current = null; if (e.error === 'interrupted' || e.error === 'canceled') resolve(); else reject(new Error(e.error)); };
+    speechSynthesis.speak(u);
   });
 }

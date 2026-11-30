@@ -1,0 +1,256 @@
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { StatusBar } from '@freeappstore/sdk/ui';
+import { canSpeakText, speakText, stopAudio } from '../dialogue/audio';
+import { categoryOf, nextScenario, repairs, scenarioById, scenarios } from '../dialogue/catalog';
+import { chatTitle, fromSuggestion, newId, position, scripted, suggestions, typed, type Chat, type Message, type Speaker, type Suggestion } from '../dialogue/chat';
+import { applyRepair, type Repair, type Scenario } from '../dialogue/model';
+import { pwa } from '../fas-capabilities/pwa';
+import { href, navigate } from '../route';
+import { AUDIO_NOTE, Icon, IconButton, ListenButton, PlayButton, Sheet, TopBar } from './common';
+import { UNSAVED_NOTE, useChats } from './chats';
+import { DisplaySettings, useDisplay, useSpeak, Zh } from './prefs';
+
+const HAN = /\p{Script=Han}/u;
+const REPLY_DELAY = 700;
+
+function Bubble({ m, prev, revealed }: { m: Message; prev?: Message; revealed: boolean }) {
+  const [{ meaning, playThem, playYou, speed }] = useDisplay();
+  const speak = useSpeak();
+  const them = m.from === 'them';
+  const showPlay = them ? playThem : playYou;
+  const label = them ? 'Play' : 'Play my message';
+  const body = m.line
+    ? <>
+        <p className="bubble-text"><Zh line={m.line} className="bubble-zh" /></p>
+        {(meaning || revealed) && <p className="meaning">{m.line.en}</p>}
+        {showPlay && <div className="bubble-actions">
+          <PlayButton voice={m.from} line={m.line} label={`${label}: ${m.line.en}`} />
+          <button type="button" className="speed-btn" aria-label={`${label} slower`} title={`${label} slower`} onClick={() => { void speak(m.from, m.line!, true).catch(() => {}); }}>Slow</button>
+        </div>}
+      </>
+    : <>
+        <p className="bubble-text typed" lang={HAN.test(m.text ?? '') ? 'zh-CN' : undefined}>{m.text}</p>
+        {showPlay && HAN.test(m.text ?? '') && canSpeakText() && <div className="bubble-actions">
+          <button type="button" className="speed-btn" aria-label={`${label} with the device voice`} title="Device voice" onClick={() => { void speakText(m.text!, speed).catch(() => {}); }}>▶ Device voice</button>
+        </div>}
+      </>;
+  if (!them) return <div className="bubble-row you"><div className="bubble you">{body}</div></div>;
+  const first = prev?.from !== 'them';
+  return <div className="bubble-row them">
+    <span className="avatar" aria-hidden="true">{first ? (m.speaker ?? 'Them')[0] : ''}</span>
+    <div className="bubble them">
+      {first && <span className="bubble-speaker">{m.speaker ?? 'Them'}</span>}
+      {body}
+    </div>
+  </div>;
+}
+
+/** One saved chat: the whole thread, script suggestions, and a composer that is always there. */
+export function ChatView({ chatId }: { chatId: string }) {
+  const { chats, status, save, remove } = useChats();
+  const stored = chats.find(c => c.id === chatId);
+  const chat: Chat = stored ?? { id: chatId, created: 0, updated: 0, messages: [] };
+  const latest = useRef(chat);
+  latest.current = chat;
+  const [display] = useDisplay();
+  const { autoplay, autoReply, suggestZh } = display;
+  const speak = useSpeak();
+  const speakNow = useRef(speak);
+  speakNow.current = speak;
+
+  const pos = useMemo(() => position(chat.messages, scenarioById), [chat.messages]);
+  const sugg = useMemo(() => suggestions(pos), [pos]);
+  const ended = pos?.awaiting === 'you' && !sugg.length ? pos : null;
+  const next = ended ? nextScenario(ended.scenario) : undefined;
+  const last = chat.messages[chat.messages.length - 1];
+  const partner = (pos && pos.scenario.nodes[pos.nodeId].speaker) ?? [...chat.messages].reverse().find(m => m.speaker)?.speaker ?? 'Them';
+
+  const [draft, setDraft] = useState('');
+  const [as, setAs] = useState<Speaker>(last?.from === 'you' ? 'them' : 'you');
+  const [panel, setPanel] = useState<'suggest' | 'help' | 'hidden'>('suggest');
+  const [sheet, setSheet] = useState<'menu' | 'topic' | null>(null);
+  const [note, setNote] = useState('');
+  const [revealed, setRevealed] = useState<Set<string>>(new Set());
+  const [typing, setTyping] = useState(false);
+  const input = useRef<HTMLTextAreaElement>(null);
+  const seen = useRef<string | undefined>(undefined);
+
+  const post = (msgs: Message[]) => {
+    const now = latest.current;
+    const updated = { ...now, created: now.created || Date.now(), updated: Date.now(), messages: [...now.messages, ...msgs] };
+    latest.current = updated;
+    save(updated);
+    setAs(msgs[msgs.length - 1].from === 'you' ? 'them' : 'you');
+    setNote('');
+  };
+
+  const send = () => {
+    const text = draft.trim();
+    if (!text) return;
+    post([typed(text, as, sugg, as === 'them' ? partner : undefined)]);
+    setDraft('');
+    input.current?.focus();
+  };
+  const choose = (s: Suggestion) => { stopAudio(); post([fromSuggestion(s)]); setPanel('suggest'); input.current?.focus({ preventScroll: true }); };
+  const startTopic = (s: Scenario) => { setSheet(null); post(scripted(s)); };
+  const undo = () => {
+    stopAudio();
+    const now = latest.current;
+    const updated = { ...now, updated: Date.now(), messages: now.messages.slice(0, -1) };
+    latest.current = updated;
+    save(updated);
+    seen.current = updated.messages[updated.messages.length - 1]?.id; // don't auto-reply or replay what is now last
+    setSheet(null);
+  };
+
+  const askRepair = (r: Repair) => {
+    const node = pos && pos.awaiting === 'you' ? pos.scenario.nodes[pos.nodeId] : null;
+    const mine: Message = { id: newId(), from: 'you', at: Date.now(), line: { zh: r.zh, pinyin: r.pinyin, en: r.en } };
+    setPanel('suggest');
+    if (!node || !pos) { post([mine]); return; }
+    const outcome = applyRepair(node, r);
+    const theirs: Message[] = [];
+    const at = Date.now();
+    if (outcome.response) theirs.push({ id: newId(), from: 'them', at, line: outcome.response, speaker: node.speaker });
+    // Repeating their line keeps its place in the script; a rephrasing is extra.
+    if (outcome.replay) theirs.push(outcome.replay === node
+      ? fromSuggestion({ from: 'them', line: node, ref: { scenarioId: pos.scenario.id, nodeId: pos.nodeId }, speaker: node.speaker }, at)
+      : { id: newId(), from: 'them', at, line: outcome.replay, speaker: node.speaker });
+    post([mine]);
+    if (outcome.revealMeaning) {
+      const target = [...latest.current.messages].reverse().find(m => m.from === 'them' && m.ref?.nodeId === pos.nodeId);
+      if (target) setRevealed(r => new Set(r).add(target.id));
+    }
+    if (outcome.fallback) setNote(outcome.fallback);
+    if (!theirs.length) return;
+    const rate = outcome.rate !== undefined;
+    window.setTimeout(() => {
+      post(theirs);
+      seen.current = theirs[theirs.length - 1].id;
+      if (!autoplay) return;
+      void (async () => { for (const m of theirs) await speakNow.current('them', m.line!, rate && m === theirs[theirs.length - 1]).catch(() => {}); })();
+    }, REPLY_DELAY);
+  };
+
+  // New messages: the other person answers from the script, and their lines play as they arrive.
+  useEffect(() => {
+    if (!last || last.id === seen.current) return;
+    const before = seen.current;
+    const first = before === undefined;
+    seen.current = last.id;
+    // Reopening a saved chat plays nothing; a chat started a moment ago plays its opening line.
+    if (first && Date.now() - last.at > 3000) return;
+    if (last.from === 'them' && last.line && autoplay) { void speakNow.current('them', last.line).catch(() => {}); return; }
+    if (last.from === 'you' && last.ref && autoReply && pos?.awaiting === 'them') {
+      setTyping(true);
+      const answer = sugg[0];
+      let fired = false;
+      const timer = window.setTimeout(() => {
+        fired = true;
+        setTyping(false);
+        if (latest.current.messages[latest.current.messages.length - 1]?.id === last.id) post([fromSuggestion(answer)]);
+      }, REPLY_DELAY);
+      // Cancelled before answering (StrictMode re-runs, or leaving): let a re-run answer instead.
+      return () => { window.clearTimeout(timer); setTyping(false); if (!fired) seen.current = before; };
+    }
+  }, [last?.id]);
+
+  useEffect(() => () => stopAudio(), []);
+  useEffect(() => pwa.addBusyGuard(() => draft.trim() !== ''), [draft]);
+
+  // Keep the newest message in view.
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => window.scrollTo({ top: document.documentElement.scrollHeight }));
+    return () => cancelAnimationFrame(frame);
+  }, [chat.messages.length, typing, note, ended?.nodeId]);
+
+  const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); }
+  };
+
+  if (!stored && status === 'loading') return <div className="app"><p className="empty" role="status">Loading chat…</p></div>;
+  const title = stored ? chatTitle(chat, scenarioById) : 'New chat';
+  const topic = pos?.scenario;
+
+  return <div className="app">
+    <TopBar back={href.chats} backLabel="All chats" title={title} subtitle={topic ? `${topic.icon} ${categoryOf(topic).title}` : 'Your own chat'}
+      action={<IconButton icon="more" label="Chat menu" onClick={() => setSheet('menu')} />} />
+
+    <div className="app-body thread" aria-live="polite">
+      {status === 'unsaved' && <p className="system-note warn" role="status">{UNSAVED_NOTE}</p>}
+      {!chat.messages.length && <div className="empty-chat">
+        <p><strong>Chat with yourself in Mandarin.</strong> Type as <em>Me</em> or as <em>Them</em> — switch with the button next to the message box.</p>
+        <p>Want suggestions? Start a topic and the script will offer replies.</p>
+        <button type="button" className="btn" onClick={() => setSheet('topic')}>Start a topic</button>
+      </div>}
+      {chat.messages.map((m, i) => <Bubble key={m.id} m={m} prev={chat.messages[i - 1]} revealed={revealed.has(m.id)} />)}
+      {typing && <div className="bubble-row them"><span className="avatar" aria-hidden="true" /><div className="bubble them typing" aria-label={`${partner} is typing`}><span /><span /><span /></div></div>}
+      {note && <p className="system-note" role="status">{note}</p>}
+      {ended && <div className="end-card" role="status">
+        <span aria-hidden="true">🎉</span>
+        <strong>{ended.scenario.nodes[ended.nodeId].outcome}</strong>
+        <p>Keep chatting freely, or carry on:</p>
+        <div className="end-actions">
+          {next && <button type="button" className="btn primary" onClick={() => startTopic(next)}>{next.icon} Next: {next.title}</button>}
+          <button type="button" className="btn" onClick={() => startTopic(ended.scenario)}>Try another ending</button>
+        </div>
+      </div>}
+    </div>
+
+    <div className="dock">
+      {panel !== 'hidden' && (panel === 'help' || sugg.length > 0) && <div className="suggest" aria-label={panel === 'help' ? 'Help phrases' : 'Suggestions'} role="group">
+        <div className="suggest-head">
+          <span className="composer-label">{panel === 'help' ? 'Ask for help' : sugg[0].from === 'you' ? 'Suggested replies' : `${partner}’s next line`}</span>
+          {panel === 'help'
+            ? <button type="button" className="text-btn" onClick={() => setPanel('suggest')}>Back</button>
+            : <button type="button" className="text-btn" onClick={() => setPanel('hidden')}>Hide</button>}
+        </div>
+        <div className="reply-options">
+          {panel === 'help'
+            ? repairs.map(r => <button type="button" key={r.id} className="reply-option" onClick={() => askRepair(r)}>{r.en}{suggestZh && <span className="option-zh" lang="zh-CN">{r.zh}</span>}</button>)
+            : sugg.map(s => <button type="button" key={s.ref.choiceId ?? s.ref.nodeId} className={`reply-option ${s.from}`} onClick={() => choose(s)}>
+                {s.from === 'them' ? <><span className="option-zh" lang="zh-CN">{s.line.zh}</span><span className="option-en">{s.line.en}</span></> : <>{s.line.en}{suggestZh && <span className="option-zh" lang="zh-CN">{s.line.zh}</span>}</>}
+              </button>)}
+        </div>
+      </div>}
+      <div className="composer">
+        <div className="composer-tools">
+          {panel === 'hidden' && sugg.length > 0 && <button type="button" className="pill small" onClick={() => setPanel('suggest')}><Icon name="chat" /><span>Suggestions</span></button>}
+          {panel !== 'help' && <button type="button" className="pill small" onClick={() => setPanel('help')}><Icon name="help" /><span>Help</span></button>}
+          {!topic && chat.messages.length > 0 && <button type="button" className="pill small" onClick={() => setSheet('topic')}><Icon name="script" /><span>Topic</span></button>}
+          <a className="pill small" href={href.find(chat.messages.length ? chatId : undefined)}><Icon name="search" /><span>Phrases</span></a>
+        </div>
+        <div className="composer-row">
+          <button type="button" className={`as-btn ${as}`} onClick={() => setAs(as === 'you' ? 'them' : 'you')}
+            aria-label={`Sending as ${as === 'you' ? 'me' : partner}. Switch speaker`} title="Switch who is speaking">
+            {as === 'you' ? 'Me' : partner}
+          </button>
+          <label htmlFor="msg" className="sr-only">{as === 'you' ? 'Your message' : `${partner}’s message`}</label>
+          <textarea id="msg" ref={input} rows={1} value={draft} placeholder={as === 'you' ? 'Type in Mandarin…' : `Type as ${partner}…`} enterKeyHint="send"
+            onChange={e => setDraft(e.target.value)} onKeyDown={onKey} />
+          <ListenButton compact label="Dictate in Mandarin" onHeard={alts => setDraft(d => (d ? `${d} ${alts[0]}` : alts[0]))} onError={setNote} />
+          <button type="button" className="icon-btn send" aria-label="Send" title="Send" disabled={!draft.trim()} onClick={send}><Icon name="send" /></button>
+        </div>
+      </div>
+      <StatusBar />
+    </div>
+
+    <Sheet open={sheet === 'menu'} onClose={() => setSheet(null)} title="Chat">
+      <div className="list">
+        {topic && <a className="list-row" href={href.script(topic.id, chatId)}><span className="list-main"><strong>Full script</strong><span>Every line of {topic.title} and where each reply leads</span></span><Icon name="script" /></a>}
+        <button type="button" className="list-row" onClick={() => setSheet('topic')}><span className="list-main"><strong>Start a topic</strong><span>Bring in a conversation’s opening line and suggestions</span></span><Icon name="chevron" /></button>
+        {chat.messages.length > 0 && <button type="button" className="list-row" onClick={undo}><span className="list-main"><strong>Undo last message</strong></span><Icon name="back" /></button>}
+        {stored && <button type="button" className="list-row danger" onClick={() => { stopAudio(); remove(chatId); navigate(href.chats, true); }}><span className="list-main"><strong>Delete this chat</strong></span><Icon name="trash" /></button>}
+      </div>
+      <h3 className="section-label sheet-section">Display</h3>
+      <DisplaySettings />
+      <p className="hint-text">{AUDIO_NOTE}</p>
+    </Sheet>
+
+    <Sheet open={sheet === 'topic'} onClose={() => setSheet(null)} title="Start a topic">
+      <div className="list">{scenarios.map(s => <button type="button" key={s.id} className="list-row" onClick={() => startTopic(s)}>
+        <span className="list-main"><strong>{s.icon} {s.title}</strong><span>{categoryOf(s).title}</span></span><Icon name="chevron" />
+      </button>)}</div>
+    </Sheet>
+  </div>;
+}

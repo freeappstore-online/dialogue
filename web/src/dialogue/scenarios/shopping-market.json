@@ -1,0 +1,148 @@
+{
+  "id": "shopping-market",
+  "version": "1.0.0",
+  "category": "shopping",
+  "icon": "🍊",
+  "title": "Buying fruit at a market",
+  "summary": "Ask the price per jin, taste before you buy, bargain a little, get it weighed and pay.",
+  "start": "hello",
+  "nodes": {
+    "hello": {
+      "speaker": "Vendor",
+      "zh": "来看看，今天的橘子特别甜！", "pinyin": "Lái kànkan, jīntiān de júzi tèbié tián!", "en": "Come and have a look — today’s mandarins are really sweet!",
+      "rephrase": { "zh": "你看看，我们的橘子很甜，要不要买一点？", "pinyin": "Nǐ kànkan, wǒmen de júzi hěn tián, yào bu yào mǎi yìdiǎn?", "en": "Take a look — our mandarins are sweet. Want to buy some?" },
+      "choices": [
+        { "id": "price", "zh": "橘子怎么卖？", "pinyin": "Júzi zěnme mài?", "en": "How much are the mandarins?", "next": "price" },
+        { "id": "taste", "zh": "能尝一个吗？", "pinyin": "Néng cháng yí ge ma?", "en": "Can I try one?", "next": "taste" },
+        { "id": "strawberries", "zh": "有草莓吗？", "pinyin": "Yǒu cǎoméi ma?", "en": "Do you have strawberries?", "next": "strawberry" },
+        { "id": "look", "zh": "我先看看。", "pinyin": "Wǒ xiān kànkan.", "en": "I’m just looking", "next": "look-end" }
+      ]
+    },
+    "price": {
+      "speaker": "Vendor",
+      "zh": "八块钱一斤。", "pinyin": "Bā kuài qián yì jīn.", "en": "Eight yuan a jin (half a kilo).",
+      "variants": [
+        { "zh": "一斤八块。", "pinyin": "Yì jīn bā kuài.", "en": "Eight a jin." }
+      ],
+      "rephrase": { "zh": "一斤八块钱，一斤就是半公斤。", "pinyin": "Yì jīn bā kuài qián, yì jīn jiù shì bàn gōngjīn.", "en": "Eight yuan per jin — a jin is half a kilo." },
+      "choices": [
+        { "id": "two", "zh": "来两斤。", "pinyin": "Lái liǎng jīn.", "en": "Two jin, please", "next": "weigh" },
+        { "id": "cheaper", "zh": "太贵了，便宜一点吧。", "pinyin": "Tài guì le, piányi yìdiǎn ba.", "en": "That’s too expensive — a bit cheaper?", "next": "bargain" },
+        { "id": "jin", "zh": "一斤是多少？", "pinyin": "Yì jīn shì duōshao?", "en": "How much is a jin?", "next": "jin" }
+      ]
+    },
+    "jin": {
+      "speaker": "Vendor",
+      "zh": "一斤就是五百克，大概四五个。", "pinyin": "Yì jīn jiù shì wǔbǎi kè, dàgài sì wǔ ge.", "en": "A jin is 500 grams — about four or five of them.",
+      "choices": [
+        { "id": "two", "zh": "那来两斤。", "pinyin": "Nà lái liǎng jīn.", "en": "Two jin, then", "next": "weigh" },
+        { "id": "cheaper", "zh": "能便宜一点吗？", "pinyin": "Néng piányi yìdiǎn ma?", "en": "Could you make it a bit cheaper?", "next": "bargain" }
+      ]
+    },
+    "taste": {
+      "speaker": "Vendor",
+      "zh": "尝吧尝吧，不甜不要钱！", "pinyin": "Cháng ba cháng ba, bù tián bú yào qián!", "en": "Go ahead, try it — if it’s not sweet, it’s free!",
+      "choices": [
+        { "id": "sweet", "zh": "真甜！多少钱一斤？", "pinyin": "Zhēn tián! Duōshao qián yì jīn?", "en": "So sweet! How much per jin?", "next": "price" },
+        { "id": "sour", "zh": "有点酸。", "pinyin": "Yǒudiǎn suān.", "en": "It’s a bit sour", "next": "sour" }
+      ]
+    },
+    "sour": {
+      "speaker": "Vendor",
+      "zh": "那你试试这个，这个更甜。", "pinyin": "Nà nǐ shìshi zhège, zhège gèng tián.", "en": "Then try these — they’re sweeter.",
+      "choices": [
+        { "id": "good", "zh": "这个好吃。怎么卖？", "pinyin": "Zhège hǎochī. Zěnme mài?", "en": "These are good. How much?", "next": "price-sweet" },
+        { "id": "no", "zh": "算了，谢谢。", "pinyin": "Suàn le, xièxie.", "en": "Never mind, thanks", "next": "look-end" }
+      ]
+    },
+    "price-sweet": {
+      "speaker": "Vendor",
+      "zh": "这个贵一点，十块一斤。", "pinyin": "Zhège guì yìdiǎn, shí kuài yì jīn.", "en": "These cost a little more — ten a jin.",
+      "choices": [
+        { "id": "one", "zh": "好，来一斤。", "pinyin": "Hǎo, lái yì jīn.", "en": "Okay, one jin", "next": "weigh" },
+        { "id": "cheap", "zh": "还是要便宜的那种吧。", "pinyin": "Háishi yào piányi de nà zhǒng ba.", "en": "I’ll take the cheaper ones after all", "next": "price" }
+      ]
+    },
+    "strawberry": {
+      "speaker": "Vendor",
+      "zh": "草莓卖完了，明天早上再来吧。", "pinyin": "Cǎoméi mài wán le, míngtiān zǎoshang zài lái ba.", "en": "Strawberries are sold out — come back tomorrow morning.",
+      "choices": [
+        { "id": "mandarins", "zh": "那橘子怎么卖？", "pinyin": "Nà júzi zěnme mài?", "en": "How much are the mandarins, then?", "next": "price" },
+        { "id": "open", "zh": "你们几点开门？", "pinyin": "Nǐmen jǐ diǎn kāimén?", "en": "What time do you open?", "next": "open-end" }
+      ]
+    },
+    "bargain": {
+      "speaker": "Vendor",
+      "zh": "已经很便宜了。你买三斤，算你七块五。", "pinyin": "Yǐjīng hěn piányi le. Nǐ mǎi sān jīn, suàn nǐ qī kuài wǔ.", "en": "It’s already cheap. Buy three jin and I’ll make it 7.50.",
+      "rephrase": { "zh": "这个价格不贵了。三斤的话，一斤七块五。", "pinyin": "Zhège jiàgé bú guì le. Sān jīn de huà, yì jīn qī kuài wǔ.", "en": "This price isn’t expensive. For three jin, it’s 7.50 a jin." },
+      "choices": [
+        { "id": "three", "zh": "好，来三斤。", "pinyin": "Hǎo, lái sān jīn.", "en": "Okay, three jin", "next": "weigh" },
+        { "id": "seven", "zh": "七块行不行？", "pinyin": "Qī kuài xíng bu xíng?", "en": "How about seven?", "next": "seven" },
+        { "id": "two", "zh": "我只要两斤。", "pinyin": "Wǒ zhǐ yào liǎng jīn.", "en": "I only want two jin", "next": "weigh" }
+      ]
+    },
+    "seven": {
+      "speaker": "Vendor",
+      "zh": "好吧好吧，七块就七块。", "pinyin": "Hǎo ba hǎo ba, qī kuài jiù qī kuài.", "en": "Fine, fine — seven it is.",
+      "choices": [
+        { "id": "three", "zh": "谢谢，来三斤。", "pinyin": "Xièxie, lái sān jīn.", "en": "Thanks — three jin", "next": "weigh" },
+        { "id": "two", "zh": "那来两斤吧。", "pinyin": "Nà lái liǎng jīn ba.", "en": "Two jin, then", "next": "weigh" }
+      ]
+    },
+    "weigh": {
+      "speaker": "Vendor",
+      "zh": "好嘞，我给你称一下。要袋子吗？", "pinyin": "Hǎo lei, wǒ gěi nǐ chēng yíxià. Yào dàizi ma?", "en": "Right, let me weigh them. Do you need a bag?",
+      "choices": [
+        { "id": "bag", "zh": "要一个，谢谢。", "pinyin": "Yào yí ge, xièxie.", "en": "Yes please, one bag", "next": "pay" },
+        { "id": "own", "zh": "不用，我有袋子。", "pinyin": "Bú yòng, wǒ yǒu dàizi.", "en": "No, I have a bag", "next": "pay" },
+        { "id": "pick", "zh": "我自己挑可以吗？", "pinyin": "Wǒ zìjǐ tiāo kěyǐ ma?", "en": "Can I pick them myself?", "next": "pick" }
+      ]
+    },
+    "pick": {
+      "speaker": "Vendor",
+      "zh": "可以，挑吧，挑好了给我称。", "pinyin": "Kěyǐ, tiāo ba, tiāo hǎo le gěi wǒ chēng.", "en": "Sure, pick away — hand them to me to weigh when you’re done.",
+      "choices": [
+        { "id": "done", "zh": "好了，就这些。", "pinyin": "Hǎo le, jiù zhèxiē.", "en": "Done — just these", "next": "pay" }
+      ]
+    },
+    "pay": {
+      "speaker": "Vendor",
+      "zh": "称好了。扫码还是现金？", "pinyin": "Chēng hǎo le. Sǎo mǎ háishi xiànjīn?", "en": "All weighed. QR code or cash?",
+      "choices": [
+        { "id": "scan", "zh": "扫码。", "pinyin": "Sǎo mǎ.", "en": "QR code", "next": "paid-end" },
+        { "id": "hundred", "zh": "给你一百，找得开吗？", "pinyin": "Gěi nǐ yìbǎi, zhǎo de kāi ma?", "en": "Here’s 100 — do you have change?", "next": "change-end" },
+        { "id": "extra", "zh": "再送我一个吧？", "pinyin": "Zài sòng wǒ yí ge ba?", "en": "Throw in one more for free?", "next": "bonus-end" }
+      ]
+    },
+    "paid-end": {
+      "speaker": "Vendor",
+      "zh": "好，收到了。下次再来啊！", "pinyin": "Hǎo, shōu dào le. Xià cì zài lái a!", "en": "Got it. Come again!",
+      "outcome": "You’ve bought your fruit.",
+      "choices": []
+    },
+    "change-end": {
+      "speaker": "Vendor",
+      "zh": "找得开，找你零钱，拿好。", "pinyin": "Zhǎo de kāi, zhǎo nǐ língqián, ná hǎo.", "en": "No problem — here’s your change.",
+      "outcome": "You pay cash and get change from 100.",
+      "choices": []
+    },
+    "bonus-end": {
+      "speaker": "Vendor",
+      "zh": "行，送你一个，常来啊！", "pinyin": "Xíng, sòng nǐ yí ge, cháng lái a!", "en": "Okay, one on the house — come again soon!",
+      "outcome": "You get a free extra mandarin.",
+      "choices": []
+    },
+    "open-end": {
+      "speaker": "Vendor",
+      "zh": "早上六点就开了，早点来，新鲜。", "pinyin": "Zǎoshang liù diǎn jiù kāi le, zǎo diǎn lái, xīnxiān.", "en": "We open at six — come early, it’s fresher.",
+      "outcome": "You’ll come back in the morning for strawberries.",
+      "choices": []
+    },
+    "look-end": {
+      "speaker": "Vendor",
+      "zh": "好，随便看看。", "pinyin": "Hǎo, suíbiàn kànkan.", "en": "Sure, have a look around.",
+      "outcome": "You browse without buying.",
+      "choices": []
+    }
+  }
+}
