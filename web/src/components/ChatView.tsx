@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { StatusBar } from '@freeappstore/sdk/ui';
 import { canSpeakText, speakText, stopAudio } from '../dialogue/audio';
 import { categoryOf, nextScenario, repairs, scenarioById, scenarios } from '../dialogue/catalog';
-import { chatTitle, fromSuggestion, newId, position, scripted, suggestions, typed, type Chat, type Message, type Speaker, type Suggestion } from '../dialogue/chat';
+import { chatTitle, deleteMessage, editMessage, fromSuggestion, messageText, newId, position, scripted, suggestions, switchSide, typed, type Chat, type Message, type Speaker, type Suggestion } from '../dialogue/chat';
 import { applyRepair, type Repair, type Scenario } from '../dialogue/model';
 import { pwa } from '../fas-capabilities/pwa';
 import { href, navigate } from '../route';
@@ -13,27 +13,31 @@ import { DisplaySettings, useDisplay, useSpeak, Zh } from './prefs';
 const HAN = /\p{Script=Han}/u;
 const REPLY_DELAY = 700;
 
-function Bubble({ m, prev, revealed }: { m: Message; prev?: Message; revealed: boolean }) {
+type Tools = { menu: ReactNode; editor: ReactNode | null };
+
+function Bubble({ m, prev, revealed, tools }: { m: Message; prev?: Message; revealed: boolean; tools: Tools }) {
   const [{ meaning, playThem, playYou, speed }] = useDisplay();
   const speak = useSpeak();
   const them = m.from === 'them';
   const showPlay = them ? playThem : playYou;
   const label = them ? 'Play' : 'Play my message';
-  const body = m.line
+  const body = tools.editor ?? (m.line
     ? <>
         <p className="bubble-text"><Zh line={m.line} className="bubble-zh" /></p>
         {(meaning || revealed) && <p className="meaning">{m.line.en}</p>}
-        {showPlay && <div className="bubble-actions">
-          <PlayButton voice={m.from} line={m.line} label={`${label}: ${m.line.en}`} />
-          <button type="button" className="speed-btn" aria-label={`${label} slower`} title={`${label} slower`} onClick={() => { void speak(m.from, m.line!, true).catch(() => {}); }}>Slow</button>
-        </div>}
+        <div className="bubble-actions">
+          {showPlay && <PlayButton voice={m.from} line={m.line} label={`${label}: ${m.line.en}`} />}
+          {showPlay && <button type="button" className="speed-btn" aria-label={`${label} slower`} title={`${label} slower`} onClick={() => { void speak(m.from, m.line!, true).catch(() => {}); }}>Slow</button>}
+          {tools.menu}
+        </div>
       </>
     : <>
         <p className="bubble-text typed" lang={HAN.test(m.text ?? '') ? 'zh-CN' : undefined}>{m.text}</p>
-        {showPlay && HAN.test(m.text ?? '') && canSpeakText() && <div className="bubble-actions">
-          <button type="button" className="speed-btn" aria-label={`${label} with the device voice`} title="Device voice" onClick={() => { void speakText(m.text!, speed).catch(() => {}); }}>▶ Device voice</button>
-        </div>}
-      </>;
+        <div className="bubble-actions">
+          {showPlay && HAN.test(m.text ?? '') && canSpeakText() && <button type="button" className="speed-btn" aria-label={`${label} with the device voice`} title="Device voice" onClick={() => { void speakText(m.text!, speed).catch(() => {}); }}>▶ Device voice</button>}
+          {tools.menu}
+        </div>
+      </>);
   if (!them) return <div className="bubble-row you"><div className="bubble you">{body}</div></div>;
   const first = prev?.from !== 'them';
   return <div className="bubble-row them">
@@ -72,6 +76,9 @@ export function ChatView({ chatId }: { chatId: string }) {
   const [note, setNote] = useState('');
   const [revealed, setRevealed] = useState<Set<string>>(new Set());
   const [typing, setTyping] = useState(false);
+  const [menuFor, setMenuFor] = useState<string | null>(null);
+  const [editing, setEditing] = useState<{ id: string; draft: string } | null>(null);
+  const [deleted, setDeleted] = useState<{ message: Message; index: number } | null>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const seen = useRef<string | undefined>(undefined);
 
@@ -82,6 +89,7 @@ export function ChatView({ chatId }: { chatId: string }) {
     save(updated);
     setAs(msgs[msgs.length - 1].from === 'you' ? 'them' : 'you');
     setNote('');
+    setDeleted(null);
   };
 
   const send = () => {
@@ -93,14 +101,63 @@ export function ChatView({ chatId }: { chatId: string }) {
   };
   const choose = (s: Suggestion) => { stopAudio(); post([fromSuggestion(s)]); setPanel('suggest'); input.current?.focus({ preventScroll: true }); };
   const startTopic = (s: Scenario) => { setSheet(null); post(scripted(s)); };
-  const undo = () => {
+  /** Replace the message list (undo, edit, delete): nothing auto-replies to or replays the result. */
+  const rewrite = (messages: Message[]) => {
     stopAudio();
-    const now = latest.current;
-    const updated = { ...now, updated: Date.now(), messages: now.messages.slice(0, -1) };
+    const updated = { ...latest.current, updated: Date.now(), messages };
     latest.current = updated;
     save(updated);
-    seen.current = updated.messages[updated.messages.length - 1]?.id; // don't auto-reply or replay what is now last
-    setSheet(null);
+    seen.current = messages[messages.length - 1]?.id;
+  };
+  const undo = () => { rewrite(latest.current.messages.slice(0, -1)); setSheet(null); };
+  const removeMessage = (m: Message) => {
+    const index = latest.current.messages.findIndex(x => x.id === m.id);
+    rewrite(deleteMessage(latest.current.messages, m.id));
+    setDeleted({ message: m, index });
+    setMenuFor(null);
+    input.current?.focus({ preventScroll: true });
+  };
+  const restore = () => {
+    if (!deleted) return;
+    const msgs = [...latest.current.messages];
+    msgs.splice(Math.min(deleted.index, msgs.length), 0, deleted.message);
+    rewrite(msgs);
+    setDeleted(null);
+  };
+  const saveEdit = () => {
+    if (!editing) return;
+    if (editing.draft.trim()) rewrite(editMessage(latest.current.messages, editing.id, editing.draft));
+    setEditing(null);
+  };
+  const toolsFor = (m: Message): Tools => {
+    if (editing?.id === m.id) return {
+      menu: null,
+      editor: <div className="edit-box">
+        <label htmlFor={`edit-${m.id}`} className="sr-only">Edit message</label>
+        <textarea id={`edit-${m.id}`} autoFocus rows={2} value={editing.draft} lang={HAN.test(editing.draft) ? 'zh-CN' : undefined}
+          onChange={e => setEditing({ id: m.id, draft: e.target.value })}
+          onKeyDown={e => {
+            if (e.key === 'Escape') { e.preventDefault(); setEditing(null); }
+            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); saveEdit(); }
+          }} />
+        <div className="edit-actions">
+          <button type="button" className="text-btn" onClick={() => setEditing(null)}>Cancel</button>
+          <button type="button" className="btn primary small" disabled={!editing.draft.trim()} onClick={saveEdit}>Save</button>
+        </div>
+      </div>,
+    };
+    const open = menuFor === m.id;
+    return {
+      editor: null,
+      menu: <>
+        <button type="button" className="icon-btn small msg-more" aria-expanded={open} aria-label="Message options" title="Message options" onClick={() => setMenuFor(open ? null : m.id)}><Icon name="more" /></button>
+        {open && <span className="msg-menu" role="group" aria-label="Message options">
+          <button type="button" className="text-btn" onClick={() => { setMenuFor(null); setEditing({ id: m.id, draft: messageText(m) }); }}>Edit</button>
+          <button type="button" className="text-btn" onClick={() => { rewrite(switchSide(latest.current.messages, m.id, partner)); setMenuFor(null); }}>{m.from === 'you' ? `Make it ${partner}’s` : 'Make it mine'}</button>
+          <button type="button" className="text-btn danger" onClick={() => removeMessage(m)}>Delete</button>
+        </span>}
+      </>,
+    };
   };
 
   const askRepair = (r: Repair) => {
@@ -183,7 +240,8 @@ export function ChatView({ chatId }: { chatId: string }) {
         <p>Want suggestions? Start a topic and the script will offer replies.</p>
         <button type="button" className="btn" onClick={() => setSheet('topic')}>Start a topic</button>
       </div>}
-      {chat.messages.map((m, i) => <Bubble key={m.id} m={m} prev={chat.messages[i - 1]} revealed={revealed.has(m.id)} />)}
+      {chat.messages.map((m, i) => <Bubble key={m.id} m={m} prev={chat.messages[i - 1]} revealed={revealed.has(m.id)} tools={toolsFor(m)} />)}
+      {deleted && <p className="system-note" role="status">Message deleted. <button type="button" className="text-btn" onClick={restore}>Undo</button></p>}
       {typing && <div className="bubble-row them"><span className="avatar" aria-hidden="true" /><div className="bubble them typing" aria-label={`${partner} is typing`}><span /><span /><span /></div></div>}
       {note && <p className="system-note" role="status">{note}</p>}
       {ended && <div className="end-card" role="status">

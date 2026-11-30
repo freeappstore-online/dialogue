@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { nextScenario, scenarioById } from './catalog';
-import { chatTitle, endingsReached, fromSuggestion, position, scripted, suggestions, typed, type Chat, type Message } from './chat';
+import { chatTitle, deleteMessage, editMessage, endingsReached, fromSuggestion, position, scripted, suggestions, switchSide, typed, type Chat, type Message } from './chat';
 
 const ordering = scenarioById('restaurant-ordering')!;
 const chat = (messages: Message[]): Chat => ({ id: 'c', created: 1, updated: 1, messages });
@@ -63,5 +63,31 @@ describe('chat model: the tree only suggests', () => {
     const stale: Message = { id: 'x', from: 'them', at: 1, line: { zh: '旧', pinyin: 'jiù', en: 'old' }, ref: { scenarioId: 'gone', nodeId: 'n' } };
     const msgs = [...scripted(ordering), stale];
     expect(position(msgs, scenarioById)).toMatchObject({ nodeId: 'order' });
+  });
+});
+
+describe('editing messages (#15)', () => {
+  const msgs = scripted(ordering, ['recommend', 'spicy']);
+
+  it('an edited scripted line becomes your own text, and the script steps back', () => {
+    const mine = msgs[3]; // 辣不辣？
+    const edited = editMessage(msgs, mine.id, '这个菜辣吗？');
+    expect(edited[3]).toEqual({ id: mine.id, from: 'you', at: mine.at, text: '这个菜辣吗？', speaker: undefined });
+    // Their scripted answer to "spicy" no longer has a scripted question: it still marks their turn.
+    expect(position(edited, scenarioById)).toMatchObject({ nodeId: 'pork-spicy', awaiting: 'you' });
+    expect(position(editMessage(msgs, msgs[4].id, '一点都不辣。'), scenarioById)).toMatchObject({ nodeId: 'pork-spicy', awaiting: 'them' });
+  });
+
+  it('unchanged or empty text keeps the message', () => {
+    expect(editMessage(msgs, msgs[3].id, ' 辣不辣？ ')).toEqual(msgs);
+    expect(editMessage(msgs, msgs[3].id, '   ')).toEqual(msgs);
+  });
+
+  it('deleting and switching sides re-derive the suggestions', () => {
+    expect(position(deleteMessage(msgs, msgs[4].id), scenarioById)).toMatchObject({ nodeId: 'pork-spicy', awaiting: 'them' });
+    const moved = switchSide(msgs, msgs[4].id, 'Waiter');
+    expect(moved[4]).toMatchObject({ from: 'you', line: msgs[4].line });
+    expect(moved[4].ref).toBeUndefined();
+    expect(switchSide(moved, msgs[4].id, 'Waiter')[4]).toMatchObject({ from: 'them', speaker: 'Waiter' });
   });
 });

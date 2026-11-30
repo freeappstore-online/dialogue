@@ -240,3 +240,49 @@ it('the phrase finder suggests for the chat and returns to it', async () => {
   await click(host.querySelector('.list-row')!);
   expect(host.querySelector('[role="dialog"]')?.textContent).toContain('Replies you can use');
 });
+
+const menu = async (row: number) => click(host.querySelectorAll('.bubble-row')[row].querySelector('[aria-label="Message options"]')!);
+const editTo = async (text: string, key = 'Enter') => {
+  const box = host.querySelector<HTMLTextAreaElement>('.edit-box textarea')!;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(box, text);
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await act(async () => { box.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })); });
+};
+
+it('any message can be edited in place; the suggestions follow what remains', async () => {
+  setDisplay({ autoReply: false });
+  await open('restaurant-ordering', ['recommend']);
+  await menu(1);
+  await click(button('Edit'));
+  expect(host.querySelector('[role="dialog"]')).toBeNull();
+  expect(host.querySelector<HTMLTextAreaElement>('.edit-box textarea')?.value).toBe('你们有什么推荐？');
+  await editTo('我要一碗牛肉面。');
+  expect(bubbles()).toEqual(['them:请问您想点什么？', 'you:我要一碗牛肉面。', 'them:我们的招牌菜是红烧肉。']);
+  expect(options()).toContain('Is it spicy?'); // their scripted line still sets the turn
+  await menu(2);
+  await click(button('Edit'));
+  await editTo('不会写', 'Escape');
+  expect(bubbles().at(-1)).toBe('them:我们的招牌菜是红烧肉。');
+});
+
+it('a deleted message can be brought back', async () => {
+  await open('restaurant-ordering', ['recommend']);
+  await menu(2);
+  await click(button('Delete'));
+  expect(bubbles()).toHaveLength(2);
+  expect(host.querySelector('.suggest-head')?.textContent).toContain('Waiter’s next line');
+  await click(button('Undo'));
+  expect(bubbles().at(-1)).toBe('them:我们的招牌菜是红烧肉。');
+  expect(options()).toContain('Is it spicy?');
+});
+
+it('a message can move to the other side', async () => {
+  await open('restaurant-ordering');
+  await type('你好！');
+  await menu(1);
+  await click(button('Make it Waiter’s'));
+  expect(bubbles()).toEqual(['them:请问您想点什么？', 'them:你好！']);
+  expect(host.querySelectorAll('.bubble-row')[1].querySelector('.bubble-speaker')).toBeNull(); // same speaker continues
+});

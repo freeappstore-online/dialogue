@@ -97,3 +97,25 @@ export function chatTitle(chat: Chat, byId: (id: string) => Scenario | undefined
 }
 
 export const messageText = (m: Message) => m.line ? m.line.zh : m.text ?? '';
+
+// Editing (#15). Each returns the new message list; the script position re-derives from it.
+
+/** New wording: unchanged text keeps the message as it was; anything else becomes your own text. */
+export function editMessage(messages: Message[], id: string, text: string): Message[] {
+  const value = text.trim();
+  return messages.map(m => {
+    if (m.id !== id || !value || value === messageText(m)) return m;
+    return { id: m.id, from: m.from, at: m.at, text: value, speaker: m.speaker };
+  });
+}
+
+export const deleteMessage = (messages: Message[], id: string) => messages.filter(m => m.id !== id);
+
+/** Said by the other side: it no longer follows the script (its place there was for the first speaker). */
+export function switchSide(messages: Message[], id: string, partner: string): Message[] {
+  return messages.map(m => {
+    if (m.id !== id) return m;
+    const from: Speaker = m.from === 'you' ? 'them' : 'you';
+    return { id: m.id, from, at: m.at, ...(m.line ? { line: m.line } : { text: m.text }), speaker: from === 'them' ? partner : undefined };
+  });
+}
